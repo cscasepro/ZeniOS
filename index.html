@@ -29,6 +29,33 @@
             transform: scale(1.04);
         }
 
+        .zen-status-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .zen-status-icons {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: currentColor;
+        }
+
+        .zen-status-icons svg {
+            display: block;
+            flex-shrink: 0;
+        }
+
+        .zen-battery-readout {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: -0.2px;
+        }
+
         #wallpaper-picker-modal {
             display: none;
             position: fixed;
@@ -138,10 +165,11 @@
                 <span id="battery-badge" style="display:none;" title="Ochrona baterii">🔋</span>
                 <span id="flashlight-indicator" style="display:none;" title="Latarka">🔦</span>
             </div>
-            <div class="status-right">
-                <span id="perf-badge" title="Priorytet i tryb pracy">⚡ TOP-1</span>
-                <span id="charging-icon" style="display:none;" title="Ładowanie">⚡</span>
-                <span id="battery-pct" title="Bateria">100%</span>
+            <div class="status-right zen-status-right">
+                <span id="zen-status-icons" class="zen-status-icons" aria-label="Stan sieci i baterii"></span>
+                <span class="zen-battery-readout" title="Bateria">
+                    <span id="battery-pct">100%</span>
+                </span>
             </div>
         </header>
 
@@ -222,6 +250,106 @@
     <script src="modules/wallpaper-manager.js"></script>
 
     <script>
+        (function initZenOSStatusIcons() {
+            const container = document.getElementById('zen-status-icons');
+            const pctLabel = document.getElementById('battery-pct');
+            if (!container) return;
+
+            function signalSvg(bars, dim) {
+                const specs = [
+                    { x: 1.2, y: 12.2, w: 3.4, h: 4.8 },
+                    { x: 6.4, y: 9.4,  w: 3.4, h: 7.6 },
+                    { x: 11.6, y: 6.2, w: 3.4, h: 10.8 },
+                    { x: 16.8, y: 2.6, w: 3.4, h: 14.4 }
+                ];
+                const rects = specs.map((b, idx) => {
+                    const active = !dim && idx < bars;
+                    const op = dim ? '0.25' : (active ? '1' : '0.28');
+                    return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="1.7" fill="currentColor" opacity="${op}"/>`;
+                }).join('');
+                return `<svg width="20" height="18" viewBox="0 0 21.5 19" aria-hidden="true">${rects}</svg>`;
+            }
+
+            function wifiSvg(online) {
+                const op = online === false ? '0.28' : '1';
+                return `
+                    <svg width="20" height="17" viewBox="0 0 24 19" aria-hidden="true" opacity="${op}">
+                        <path d="M2.2 6.6C8.2 1.2 15.8 1.2 21.8 6.6" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
+                        <path d="M5.8 10.7C9.4 7.4 14.6 7.4 18.2 10.7" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
+                        <path d="M9.4 14.4C10.9 13.0 13.1 13.0 14.6 14.4" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
+                        <circle cx="12" cy="17.1" r="1.7" fill="currentColor"/>
+                    </svg>
+                `;
+            }
+
+            function batterySvg(levelPct, isDarkBg) {
+                const uid = 'zenBatClip_' + Math.random().toString(36).slice(2, 8);
+                const pct = typeof levelPct === 'number' ? Math.max(0, Math.min(100, levelPct)) : 0;
+                const trackOpacity = isDarkBg ? '0.42' : '0.22';
+                const fillWidth = (pct / 100) * 24;
+
+                return `
+                    <svg width="28" height="15" viewBox="0 0 30 16" aria-hidden="true">
+                        <defs>
+                            <clipPath id="${uid}">
+                                <rect x="1.5" y="1.5" width="24" height="13" rx="4.2"/>
+                            </clipPath>
+                        </defs>
+                        <g clip-path="url(#${uid})">
+                            <rect x="1.5" y="1.5" width="24" height="13" fill="currentColor" opacity="${trackOpacity}"/>
+                            <rect x="1.5" y="1.5" width="${fillWidth.toFixed(2)}" height="13" fill="currentColor"/>
+                        </g>
+                        <path d="M27.2 5.4v5.2a2.1 2.1 0 0 0 0-5.2z" fill="currentColor" opacity="${trackOpacity}"/>
+                    </svg>
+                `;
+            }
+
+            async function sync() {
+                const online = typeof navigator.onLine === 'boolean' ? navigator.onLine : true;
+                const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+                let bars = online ? 4 : 0;
+                if (conn && conn.effectiveType) {
+                    const eff = String(conn.effectiveType).toLowerCase();
+                    if (eff === '3g') bars = 3;
+                    else if (eff === '2g' || eff === 'slow-2g') bars = 2;
+                }
+
+                let level = null;
+                if (typeof DeviceTelemetry !== 'undefined' && typeof DeviceTelemetry.getSnapshot === 'function') {
+                    const snap = DeviceTelemetry.getSnapshot();
+                    if (snap && typeof snap.level === 'number') {
+                        level = snap.level;
+                    }
+                }
+                if (level === null && typeof navigator.getBattery === 'function') {
+                    try {
+                        const bat = await navigator.getBattery();
+                        level = Math.round((bat.level ?? 0) * 100);
+                    } catch {
+                        level = null;
+                    }
+                }
+
+                const isDarkBg = !document.body.classList.contains('light') && !document.body.classList.contains('theme-light');
+                container.innerHTML =
+                    signalSvg(bars, online === false) +
+                    wifiSvg(online) +
+                    batterySvg(level ?? 0, isDarkBg);
+
+                if (pctLabel) {
+                    pctLabel.textContent = typeof level === 'number' ? `${level}%` : 'Brak';
+                }
+            }
+
+            sync();
+            window.addEventListener('online', sync);
+            window.addEventListener('offline', sync);
+            if (typeof DeviceTelemetry !== 'undefined' && typeof DeviceTelemetry.onChange === 'function') {
+                DeviceTelemetry.onChange(sync);
+            }
+            setInterval(sync, 2000);
+        })();
+
         (function initZenOSWallpaperControls() {
             const STORAGE_KEY = 'zenos_active_wallpaper_v1';
             const WALLPAPER_DIR = 'default_wallpapers/';
@@ -430,3 +558,6 @@
     </script>
 </body>
 </html>
+```[cite: 5, 10, 11, 12]
+
+*Weryfikacja:* Po otwarciu pliku w przeglądarce lub środowisku ZenOS na górze po prawej stronie widoczne są słupki zasięgu, ikona Wi-Fi oraz pozioma bateria z procentem (lub napisem `Brak`, gdy nie można odczytać poziomu baterii)[cite: 5, 10, 11, 12].
