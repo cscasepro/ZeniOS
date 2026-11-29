@@ -12,6 +12,7 @@
             --glass-border: rgba(255, 255, 255, 0.24);
             --blur: 18px;
             --motion: 0.2s;
+            --zoom: 1;
         }
 
         body.reduced-motion,
@@ -47,7 +48,6 @@
             background: #000000;
         }
 
-        /* Wizjer zajmujący większość ekranu */
         .viewfinder-wrap {
             position: relative;
             flex: 1;
@@ -95,7 +95,6 @@
             transform: scale(var(--zoom, 1));
         }
 
-        /* Siatka kadrowania */
         .grid-overlay {
             display: none;
             position: absolute;
@@ -123,7 +122,6 @@
             border-bottom: none;
         }
 
-        /* Wskaźnik ostrości i ekspozycji po dotknięciu */
         .focus-reticle {
             display: none;
             position: absolute;
@@ -148,7 +146,6 @@
             100% { transform: scale(1); opacity: 1; }
         }
 
-        /* Delikatny błysk ekranu przy zdjęciu */
         .screen-flash {
             position: fixed;
             inset: 0;
@@ -163,7 +160,6 @@
             opacity: 0.85;
         }
 
-        /* Komunikat o braku kamery / uprawnieniach */
         .cam-status-box {
             position: absolute;
             inset: 0;
@@ -193,6 +189,9 @@
             font-size: 12px;
             font-weight: 600;
             cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             transition: transform 0.14s ease, opacity 0.14s ease;
         }
 
@@ -210,7 +209,22 @@
             color: var(--accent);
         }
 
-        /* Górny pasek i rozwijane ustawienia */
+        .icon-lightning {
+            width: 14px;
+            height: 14px;
+            object-fit: contain;
+            display: block;
+            flex-shrink: 0;
+        }
+
+        .icon-reload {
+            width: 22px;
+            height: 22px;
+            object-fit: contain;
+            display: block;
+            flex-shrink: 0;
+        }
+
         .top-bar {
             position: absolute;
             top: 42px;
@@ -275,7 +289,6 @@
             flex-wrap: wrap;
         }
 
-        /* Wybór przybliżenia i wskaźnik nagrywania nad migawką */
         .hud-above-shutter {
             position: relative;
             z-index: 12;
@@ -297,9 +310,10 @@
         }
 
         .zoom-btn {
-            width: 34px;
+            min-width: 34px;
             height: 34px;
-            border-radius: 50%;
+            padding: 0 8px;
+            border-radius: 999px;
             border: none;
             background: transparent;
             color: #ffffff;
@@ -352,7 +366,6 @@
             display: flex;
         }
 
-        /* Dolny panel: tryby + migawka + miniatura + przełącznik kamery */
         .bottom-controls {
             position: relative;
             z-index: 12;
@@ -461,7 +474,6 @@
             backdrop-filter: blur(var(--blur));
             border: 1px solid var(--glass-border);
             color: #ffffff;
-            font-size: 19px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -470,6 +482,11 @@
 
         .flip-btn:active:not(:disabled) {
             transform: scale(0.9);
+        }
+
+        .flip-btn:disabled {
+            opacity: 0.38;
+            cursor: not-allowed;
         }
     </style>
 </head>
@@ -498,11 +515,13 @@
             </div>
         </div>
 
-        <!-- Górny pasek: wyjście, lampa, Live, dodatkowe ustawienia -->
         <div class="top-bar">
             <div class="top-group">
                 <button class="glass-pill" onclick="goHome()">‹</button>
-                <button id="btn-flash" class="glass-pill" onclick="cycleFlash()" disabled>⚡ Wył.</button>
+                <button id="btn-flash" class="glass-pill" onclick="cycleFlash()" disabled>
+                    <img src="Icons/lightning.png" alt="" class="icon-lightning">
+                    <span id="flash-label">Wył.</span>
+                </button>
                 <button id="btn-live" class="glass-pill" onclick="toggleLivePhoto()">◎ Live</button>
             </div>
             <div class="top-group">
@@ -510,7 +529,6 @@
             </div>
         </div>
 
-        <!-- Rozwijane ustawienia aparatu -->
         <div id="extra-drawer" class="extra-drawer">
             <div class="opt-line">
                 <span class="lbl">Timer</span>
@@ -549,21 +567,14 @@
             </div>
         </div>
 
-        <!-- Nad migawką: licznik nagrania + przybliżenie -->
         <div class="hud-above-shutter">
             <div id="rec-badge" class="rec-badge">
                 <span class="rec-dot"></span>
                 <span id="rec-timer-txt">00:00</span>
             </div>
-            <div class="zoom-bar">
-                <button class="zoom-btn" data-zoom="0.7" onclick="setZoom(0.7)">.7</button>
-                <button class="zoom-btn active" data-zoom="1" onclick="setZoom(1)">1×</button>
-                <button class="zoom-btn" data-zoom="1.5" onclick="setZoom(1.5)">1.5</button>
-                <button class="zoom-btn" data-zoom="2" onclick="setZoom(2)">2×</button>
-            </div>
+            <div id="zoom-bar" class="zoom-bar"></div>
         </div>
 
-        <!-- Dolny pasek: tryby + miniatura + migawka + przełącznik kamery -->
         <div class="bottom-controls">
             <div class="modes-strip">
                 <button class="mode-btn active" data-mode="photo" onclick="setMode('photo')">Zdjęcie</button>
@@ -582,7 +593,9 @@
                     <div class="shutter-inner"></div>
                 </button>
 
-                <button id="btn-flip" class="flip-btn" onclick="flipCamera()" disabled title="Zmień kamerę">🔄</button>
+                <button id="btn-flip" class="flip-btn" onclick="flipCamera()" disabled title="Zmień kamerę">
+                    <img src="Icons/reload.png" alt="Zmień kamerę" class="icon-reload">
+                </button>
             </div>
         </div>
     </div>
@@ -594,18 +607,20 @@
         const SETTINGS_KEY = 'zenos_settings_v1';
 
         let currentStream = null;
-        let facingMode = 'environment'; // 'environment' lub 'user'
+        let facingMode = 'environment';
         let cameraReady = false;
         let hasTorch = false;
-        let flashMode = 'off'; // 'off' | 'on'
+        let flashMode = 'off';
         let livePhoto = true;
-        let mode = 'photo'; // 'photo' | 'video' | 'portrait' | 'panorama'
+        let mode = 'photo';
         let timerSec = 0;
         let aspectMode = '4-3';
         let gridEnabled = false;
         let exposureVal = 0;
         let videoQuality = '720p';
         let zoomVal = 1;
+        let availableZooms = [1];
+        let hardwareZoomRange = null;
 
         let mediaRecorder = null;
         let recordedChunks = [];
@@ -634,6 +649,22 @@
             }
         }
 
+        function formatZoomLabel(z) {
+            if (z === 0.5) return '0.5×';
+            if (z === 0.7) return '.7';
+            if (z === 1) return '1×';
+            return Number.isInteger(z) ? `${z}×` : `${z.toFixed(1).replace(/\.0$/, '')}×`;
+        }
+
+        function renderZoomButtons() {
+            const bar = document.getElementById('zoom-bar');
+            if (!bar) return;
+            bar.innerHTML = availableZooms.map(z => {
+                const active = Math.abs(zoomVal - z) < 0.05 ? 'active' : '';
+                return `<button type="button" class="zoom-btn ${active}" data-zoom="${z}" onclick="setZoom(${z})">${formatZoomLabel(z)}</button>`;
+            }).join('');
+        }
+
         async function detectCameraCapabilities() {
             let videoInputs = 0;
             try {
@@ -644,21 +675,43 @@
             document.getElementById('btn-flip').disabled = !cameraReady || videoInputs < 2;
 
             let torchSupported = false;
+            let caps = null;
             try {
                 const track = currentStream?.getVideoTracks?.()[0];
-                const caps = track?.getCapabilities?.();
+                caps = track?.getCapabilities?.() || null;
                 torchSupported = Boolean(caps && 'torch' in caps);
             } catch {}
 
             hasTorch = torchSupported;
             const flashBtn = document.getElementById('btn-flash');
+            const flashLabel = document.getElementById('flash-label');
             flashBtn.disabled = !cameraReady || !hasTorch;
             if (!hasTorch) {
                 flashMode = 'off';
-                flashBtn.textContent = '⚡ Niedostępna';
+                flashLabel.textContent = 'Niedostępna';
             } else {
-                flashBtn.textContent = flashMode === 'on' ? '⚡ Wł.' : '⚡ Wył.';
+                flashLabel.textContent = flashMode === 'on' ? 'Wł.' : 'Wył.';
             }
+
+            // Przyciski zoomu poniżej 1× (0.5 / 0.7) pojawiają się tylko gdy kamera wspiera mniejszy zoom
+            const candidates = [0.5, 0.7, 1, 1.5, 2];
+            if (caps && caps.zoom && typeof caps.zoom.min === 'number' && typeof caps.zoom.max === 'number') {
+                hardwareZoomRange = { min: caps.zoom.min, max: caps.zoom.max };
+                availableZooms = candidates.filter(z => z >= caps.zoom.min - 0.01 && z <= caps.zoom.max + 0.01);
+                if (!availableZooms.some(z => Math.abs(z - 1) < 0.05) && caps.zoom.min <= 1 && caps.zoom.max >= 1) {
+                    availableZooms.push(1);
+                    availableZooms.sort((a, b) => a - b);
+                }
+            } else {
+                hardwareZoomRange = null;
+                availableZooms = [1];
+            }
+
+            if (!availableZooms.some(z => Math.abs(z - zoomVal) < 0.05)) {
+                zoomVal = availableZooms.some(z => Math.abs(z - 1) < 0.05) ? 1 : availableZooms[0];
+            }
+            document.documentElement.style.setProperty('--zoom', String(zoomVal));
+            renderZoomButtons();
         }
 
         async function applyTorch(enabled) {
@@ -666,6 +719,15 @@
             try {
                 const track = currentStream.getVideoTracks()[0];
                 await track.applyConstraints({ advanced: [{ torch: Boolean(enabled) }] });
+            } catch {}
+        }
+
+        async function applyHardwareZoomIfSupported(z) {
+            if (!hardwareZoomRange || !currentStream) return;
+            const clamped = Math.max(hardwareZoomRange.min, Math.min(hardwareZoomRange.max, Number(z)));
+            try {
+                const track = currentStream.getVideoTracks()[0];
+                await track.applyConstraints({ advanced: [{ zoom: clamped }] });
             } catch {}
         }
 
@@ -706,8 +768,8 @@
                 setStatusBox(false);
                 document.getElementById('btn-shutter').disabled = false;
                 await detectCameraCapabilities();
+                await applyHardwareZoomIfSupported(zoomVal);
             } catch (err) {
-                // Jeśli mikrofon jest zablokowany w trybie wideo, spróbuj samego obrazu wideo
                 if (isVideo) {
                     try {
                         currentStream = await navigator.mediaDevices.getUserMedia({
@@ -722,6 +784,7 @@
                         setStatusBox(false);
                         document.getElementById('btn-shutter').disabled = false;
                         await detectCameraCapabilities();
+                        await applyHardwareZoomIfSupported(zoomVal);
                         return;
                     } catch {}
                 }
@@ -756,7 +819,7 @@
         async function cycleFlash() {
             if (!hasTorch) return;
             flashMode = flashMode === 'on' ? 'off' : 'on';
-            document.getElementById('btn-flash').textContent = flashMode === 'on' ? '⚡ Wł.' : '⚡ Wył.';
+            document.getElementById('flash-label').textContent = flashMode === 'on' ? 'Wł.' : 'Wył.';
             await applyTorch(flashMode === 'on');
         }
 
@@ -807,10 +870,13 @@
             if (cameraReady && !isRecording) startCamera();
         }
 
-        function setZoom(z) {
-            zoomVal = Number(z);
+        async function setZoom(z) {
+            const target = Number(z);
+            if (!availableZooms.some(v => Math.abs(v - target) < 0.05)) return;
+            zoomVal = target;
             document.documentElement.style.setProperty('--zoom', String(zoomVal));
-            document.querySelectorAll('[data-zoom]').forEach(b => b.classList.toggle('active', Number(b.dataset.zoom) === zoomVal));
+            renderZoomButtons();
+            await applyHardwareZoomIfSupported(zoomVal);
         }
 
         function setMode(nextMode) {
@@ -1054,9 +1120,17 @@
 
         window.addEventListener('beforeunload', stopStream);
 
+        renderZoomButtons();
         syncZenOSSettings();
         refreshLastThumbnail();
         startCamera();
     </script>
 </body>
 </html>
+```
+
+<ElicitationsGroup message="Jeśli po wgraniu coś jeszcze wymaga dopracowania:">
+  <Elicitation label="Ikony nie ładują się" query="Obrazki Icons/lightning.png albo Icons/reload.png nie wyświetlają się w aparacie."/>
+  <Elicitation label="Za mało przycisków zoomu" query="Mój telefon obsługuje ultraszeroki obiektyw, ale przyciski poniżej 1x nadal się nie pokazują."/>
+  <Elicitation label="Ukryj przycisk lampy" query="Ukryj całkiem przycisk lampy, gdy aparat nie obsługuje latarki."/>
+</ElicitationsGroup>
