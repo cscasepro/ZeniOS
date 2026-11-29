@@ -209,12 +209,18 @@
             color: var(--accent);
         }
 
+        .icon-slot {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
         .icon-lightning {
             width: 14px;
             height: 14px;
             object-fit: contain;
             display: block;
-            flex-shrink: 0;
         }
 
         .icon-reload {
@@ -222,7 +228,6 @@
             height: 22px;
             object-fit: contain;
             display: block;
-            flex-shrink: 0;
         }
 
         .top-bar {
@@ -519,7 +524,7 @@
             <div class="top-group">
                 <button class="glass-pill" onclick="goHome()">‹</button>
                 <button id="btn-flash" class="glass-pill" onclick="cycleFlash()" disabled>
-                    <img id="img-lightning" src="Icons/lightning.png" alt="Lampa błyskowa" class="icon-lightning">
+                    <span id="flash-icon-slot" class="icon-slot" aria-hidden="true"></span>
                     <span id="flash-label">Wył.</span>
                 </button>
                 <button id="btn-live" class="glass-pill" onclick="toggleLivePhoto()">◎ Live</button>
@@ -593,8 +598,8 @@
                     <div class="shutter-inner"></div>
                 </button>
 
-                <button id="btn-flip" class="flip-btn" onclick="flipCamera()" disabled title="Zmień kamerę">
-                    <img id="img-reload" src="Icons/reload.png" alt="Zmień kamerę" class="icon-reload">
+                <button id="btn-flip" class="flip-btn" onclick="flipCamera()" disabled aria-label="Zmień kamerę" title="Zmień kamerę">
+                    <span id="reload-icon-slot" class="icon-slot" aria-hidden="true"></span>
                 </button>
             </div>
         </div>
@@ -629,33 +634,59 @@
         let recInterval = null;
         let timerRunning = false;
 
-        function bindIconFallbacks() {
-            const lightningImg = document.getElementById('img-lightning');
-            if (lightningImg) {
-                lightningImg.addEventListener('error', () => {
-                    const span = document.createElement('span');
-                    span.textContent = '⚡';
-                    span.style.lineHeight = '1';
-                    lightningImg.replaceWith(span);
-                }, { once: true });
+        function loadIconWithFallback(slotEl, fileName, fallbackHtml, imgClass) {
+            if (!slotEl) return;
+            const candidates = [
+                `Icons/${fileName}`,
+                `./Icons/${fileName}`,
+                `../Icons/${fileName}`,
+                `../../Icons/${fileName}`,
+                `/Icons/${fileName}`
+            ];
+
+            function tryNext(index) {
+                if (index >= candidates.length) {
+                    slotEl.innerHTML = fallbackHtml;
+                    return;
+                }
+                const testImg = new Image();
+                testImg.onload = () => {
+                    slotEl.innerHTML = `<img src="${candidates[index]}" alt="" class="${imgClass}">`;
+                };
+                testImg.onerror = () => tryNext(index + 1);
+                testImg.src = candidates[index];
             }
 
-            const reloadImg = document.getElementById('img-reload');
-            if (reloadImg) {
-                reloadImg.addEventListener('error', () => {
-                    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                    svg.setAttribute('width', '20');
-                    svg.setAttribute('height', '20');
-                    svg.setAttribute('viewBox', '0 0 24 24');
-                    svg.setAttribute('fill', 'none');
-                    svg.setAttribute('stroke', 'currentColor');
-                    svg.setAttribute('stroke-width', '2.2');
-                    svg.setAttribute('stroke-linecap', 'round');
-                    svg.setAttribute('stroke-linejoin', 'round');
-                    svg.innerHTML = '<path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.36L21 16"/><path d="M16 16h5v5"/>';
-                    reloadImg.replaceWith(svg);
-                }, { once: true });
-            }
+            tryNext(0);
+        }
+
+        function initCameraIcons() {
+            const lightningFallback = `
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
+                </svg>
+            `;
+            const reloadFallback = `
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/>
+                    <path d="M3 3v5h5"/>
+                    <path d="M3 12a9 9 0 0 0 15.5 6.36L21 16"/>
+                    <path d="M16 16h5v5"/>
+                </svg>
+            `;
+
+            loadIconWithFallback(
+                document.getElementById('flash-icon-slot'),
+                'lightning.png',
+                lightningFallback,
+                'icon-lightning'
+            );
+            loadIconWithFallback(
+                document.getElementById('reload-icon-slot'),
+                'reload.png',
+                reloadFallback,
+                'icon-reload'
+            );
         }
 
         function syncZenOSSettings() {
@@ -1148,7 +1179,7 @@
 
         window.addEventListener('beforeunload', stopStream);
 
-        bindIconFallbacks();
+        initCameraIcons();
         renderZoomButtons();
         syncZenOSSettings();
         refreshLastThumbnail();
@@ -1156,4 +1187,6 @@
     </script>
 </body>
 </html>
-```[cite: 20]
+```[cite: 20, 23, 24]
+
+*Weryfikacja:* Zapisz powyższy kod jako `aparat.html` i odśwież podgląd w przeglądarce — ikony w lewym górnym i prawym dolnym rogu nie pokażą już ikonki uszkodzonego pliku, a przyciski zoomu poniżej `1×` pojawią się tylko przy wspieranym zoomie[cite: 20, 22, 23, 24].
