@@ -9,34 +9,36 @@
             --bg: #000000;
             --card: #1c1c1e;
             --card-pressed: #2c2c2e;
-            --nav-blur: rgba(0, 0, 0, 0.78);
-            --border: rgba(255, 255, 255, 0.08);
-            --sep: rgba(84, 84, 88, 0.65);
+            --glass: rgba(34, 34, 38, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.14);
+            --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            --sep: rgba(84, 84, 88, 0.55);
             --text: #ffffff;
             --muted: #8e8e93;
             --accent: #0a84ff;
             --green: #30d158;
             --warn: #ff9f0a;
             --err: #ff453a;
-            --search-bg: rgba(118, 118, 128, 0.24);
-            --switch-off: rgba(120, 120, 128, 0.32);
+            --switch-off: rgba(120, 120, 128, 0.34);
+            --bar-track: rgba(120, 120, 128, 0.28);
         }
 
         body.light {
             --bg: #f2f2f7;
             --card: #ffffff;
             --card-pressed: #e5e5ea;
-            --nav-blur: rgba(242, 242, 247, 0.82);
-            --border: rgba(0, 0, 0, 0.04);
-            --sep: rgba(60, 60, 67, 0.22);
+            --glass: rgba(255, 255, 255, 0.78);
+            --glass-border: rgba(0, 0, 0, 0.08);
+            --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            --sep: rgba(60, 60, 67, 0.18);
             --text: #000000;
-            --muted: #8e8e93;
+            --muted: #6e6e73;
             --accent: #007aff;
             --green: #34c759;
             --warn: #ff9500;
             --err: #ff3b30;
-            --search-bg: rgba(118, 118, 128, 0.12);
-            --switch-off: rgba(120, 120, 128, 0.16);
+            --switch-off: rgba(120, 120, 128, 0.18);
+            --bar-track: rgba(120, 120, 128, 0.16);
         }
 
         * {
@@ -53,206 +55,126 @@
             background: var(--bg);
             color: var(--text);
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
-            font-size: 17px;
-            line-height: 1.29;
+            font-size: 16.5px;
+            line-height: 1.3;
             overflow-y: auto;
-            padding-bottom: 64px;
+            padding-bottom: 92px; /* miejsce na dolną wyszukiwarkę */
             transition: background 0.25s ease, color 0.25s ease;
         }
 
-        /* Sticky iOS Navigation Bar */
-        .ios-navbar {
+        /* iOS 26 Top Bar */
+        .ios-topbar {
             position: sticky;
             top: 0;
-            z-index: 50;
-            height: 44px;
+            z-index: 40;
+            height: 52px;
             padding: 0 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: transparent;
-            transition: background 0.2s ease, border-color 0.2s ease;
-            border-bottom: 0.5px solid transparent;
+            background: linear-gradient(to bottom, var(--bg) 65%, transparent 100%);
         }
 
-        .ios-navbar.scrolled {
-            background: var(--nav-blur);
+        /* Okrągły szklany przycisk wstecz jak na screenie (<) */
+        .glass-circle-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-highlight), 0 4px 14px rgba(0, 0, 0, 0.28);
             backdrop-filter: blur(20px) saturate(180%);
             -webkit-backdrop-filter: blur(20px) saturate(180%);
-            border-bottom-color: var(--sep);
-        }
-
-        .nav-back {
+            color: var(--text);
             display: inline-flex;
             align-items: center;
-            gap: 4px;
-            background: none;
-            border: none;
-            color: var(--accent);
-            font-size: 17px;
-            font-weight: 400;
+            justify-content: center;
             cursor: pointer;
-            padding: 6px 0;
-            min-width: 80px;
+            transition: transform 0.12s ease, background 0.15s ease;
         }
 
-        .nav-back svg {
-            width: 13px;
-            height: 21px;
+        .glass-circle-btn:active {
+            transform: scale(0.92);
+        }
+
+        .glass-circle-btn svg {
+            width: 18px;
+            height: 18px;
             stroke: currentColor;
-            stroke-width: 2.6;
+            stroke-width: 2.3;
             fill: none;
             stroke-linecap: round;
             stroke-linejoin: round;
         }
 
-        .nav-center-title {
+        .glass-pill-btn {
+            height: 34px;
+            padding: 0 13px;
+            border-radius: 999px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-highlight);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            color: var(--text);
+            font-size: 13.5px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .topbar-title {
             font-size: 17px;
             font-weight: 600;
-            letter-spacing: -0.4px;
-            opacity: 0;
-            transform: translateY(3px);
-            transition: opacity 0.18s ease, transform 0.18s ease;
-            pointer-events: none;
+            letter-spacing: -0.35px;
             text-align: center;
         }
 
-        .ios-navbar.scrolled .nav-center-title,
-        .ios-navbar.always-title .nav-center-title {
-            opacity: 1;
-            transform: translateY(0);
-        }
-
-        .nav-right-btn {
-            background: none;
-            border: none;
-            color: var(--accent);
-            font-size: 15px;
-            font-weight: 400;
-            cursor: pointer;
-            min-width: 80px;
-            text-align: right;
-        }
-
         .container {
-            max-width: 680px;
+            max-width: 640px;
             margin: 0 auto;
-            padding: 0 16px;
+            padding: 4px 16px 0;
         }
 
-        /* iOS Large Title */
-        h1.ios-large-title {
-            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
-            font-size: 34px;
-            font-weight: 700;
-            letter-spacing: 0.37px;
-            line-height: 1.2;
-            margin: 2px 0 10px;
-        }
-
-        /* iOS Search Bar */
-        .search-wrap {
-            position: relative;
-            margin-bottom: 18px;
-        }
-
-        .search-input {
-            width: 100%;
-            height: 36px;
-            border-radius: 10px;
-            border: none;
-            background: var(--search-bg);
-            color: var(--text);
-            font-size: 17px;
-            letter-spacing: -0.4px;
-            padding: 0 32px 0 32px;
-            outline: none;
-        }
-
-        .search-input::placeholder {
-            color: var(--muted);
-        }
-
-        .search-ico {
-            position: absolute;
-            left: 9px;
-            top: 50%;
-            transform: translateY(-50%);
-            width: 16px;
-            height: 16px;
-            color: var(--muted);
-            pointer-events: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .search-clear {
-            position: absolute;
-            right: 8px;
-            top: 50%;
-            transform: translateY(-50%);
-            background: var(--muted);
-            color: var(--bg);
-            border: none;
-            width: 17px;
-            height: 17px;
-            border-radius: 50%;
-            font-size: 10px;
-            font-weight: 700;
-            cursor: pointer;
-            display: none;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .search-clear.visible {
-            display: inline-flex;
-        }
-
-        /* iOS Inset Grouped Cards */
+        /* iOS 26 Cards (mocniejsze zaokrąglenia 22px) */
         .ios-section-header {
             font-size: 13px;
-            font-weight: 400;
+            font-weight: 500;
             color: var(--muted);
-            text-transform: uppercase;
-            letter-spacing: -0.08px;
-            padding: 0 16px 6px;
-            margin-top: 22px;
-        }
-
-        .ios-section-header:first-child {
-            margin-top: 6px;
+            padding: 0 14px 7px;
+            margin-top: 18px;
         }
 
         .ios-section-footer {
-            font-size: 13px;
-            line-height: 1.38;
+            font-size: 12.5px;
+            line-height: 1.42;
             color: var(--muted);
-            padding: 6px 16px 0;
-            margin-bottom: 18px;
+            padding: 8px 14px 0;
+            margin-bottom: 16px;
         }
 
-        .ios-group {
+        .ios-card {
             background: var(--card);
-            border-radius: 12px;
+            border-radius: 22px;
             overflow: hidden;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
+            border: 0.5px solid var(--glass-border);
         }
 
-        .ios-group.has-footer {
+        .ios-card.has-footer {
             margin-bottom: 0;
         }
 
-        /* Apple ID / Profile Header Row */
+        /* Karta profilu */
         .profile-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 12px 16px;
-            gap: 14px;
+            padding: 13px 16px;
+            gap: 13px;
             cursor: pointer;
-            transition: background 0.12s ease;
         }
 
         .profile-row:active {
@@ -262,36 +184,35 @@
         .profile-left {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 13px;
             min-width: 0;
         }
 
         .avatar {
-            width: 60px;
-            height: 60px;
+            width: 52px;
+            height: 52px;
             border-radius: 50%;
             background: linear-gradient(145deg, #32ade6 0%, #0a84ff 52%, #5856d6 100%);
             color: #ffffff;
-            font-size: 25px;
+            font-size: 22px;
             font-weight: 600;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-            letter-spacing: -0.5px;
         }
 
         .avatar.large {
-            width: 84px;
-            height: 84px;
-            font-size: 34px;
-            margin: 8px auto 10px;
+            width: 82px;
+            height: 82px;
+            font-size: 32px;
+            margin: 6px auto 10px;
         }
 
         .profile-name {
-            font-size: 20px;
-            font-weight: 400;
-            letter-spacing: -0.4px;
+            font-size: 18px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -301,20 +222,17 @@
             font-size: 13px;
             color: var(--muted);
             margin-top: 2px;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
         }
 
-        /* iOS Table Cell with Inset Separator */
+        /* Wiersze wewnątrz karty */
         .ios-row {
             position: relative;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 11px 16px;
-            min-height: 44px;
+            padding: 12px 16px;
+            min-height: 50px;
             cursor: pointer;
             transition: background 0.12s ease;
         }
@@ -327,34 +245,33 @@
             cursor: default;
         }
 
-        /* Inset hairline divider */
         .ios-row:not(:last-child)::after {
             content: "";
             position: absolute;
             left: 16px;
-            right: 0;
+            right: 16px;
             bottom: 0;
             height: 0.5px;
             background: var(--sep);
         }
 
         .ios-row.with-icon:not(:last-child)::after {
-            left: 59px;
+            left: 58px;
         }
 
         .row-left {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 13px;
             min-width: 0;
             flex: 1;
         }
 
-        /* iOS Squircle App Icon */
+        /* Ikona squircle iOS */
         .ios-icon {
-            width: 29px;
-            height: 29px;
-            border-radius: 7px;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
             color: #ffffff;
             display: flex;
             align-items: center;
@@ -378,35 +295,34 @@
         }
 
         .row-title {
-            font-size: 17px;
+            font-size: 16.5px;
             font-weight: 400;
-            letter-spacing: -0.4px;
-            color: var(--text);
+            letter-spacing: -0.3px;
         }
 
         .row-sub {
-            font-size: 13px;
+            font-size: 12.5px;
             color: var(--muted);
             margin-top: 2px;
-            line-height: 1.3;
+            line-height: 1.32;
         }
 
         .row-right {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
             color: var(--muted);
-            font-size: 17px;
-            letter-spacing: -0.4px;
+            font-size: 15.5px;
+            letter-spacing: -0.25px;
             flex-shrink: 0;
             text-align: right;
         }
 
         .chevron {
-            width: 8px;
-            height: 13px;
+            width: 7px;
+            height: 12px;
             stroke: var(--muted);
-            stroke-width: 2.3;
+            stroke-width: 2.2;
             fill: none;
             stroke-linecap: round;
             stroke-linejoin: round;
@@ -414,13 +330,12 @@
             flex-shrink: 0;
         }
 
-        /* Status Colors */
         .status-err { color: var(--err); }
         .status-warn { color: var(--warn); }
         .status-ok { color: var(--green); }
         .status-accent { color: var(--accent); }
 
-        /* Authentic iOS UISwitch */
+        /* iOS Switch */
         .ios-switch {
             position: relative;
             width: 51px;
@@ -440,7 +355,7 @@
             inset: 0;
             background: var(--switch-off);
             border-radius: 31px;
-            transition: background 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+            transition: background 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
             cursor: pointer;
         }
 
@@ -453,8 +368,8 @@
             top: 2px;
             background: #ffffff;
             border-radius: 50%;
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
-            transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+            transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
 
         .ios-switch input:checked + .ios-slider {
@@ -466,13 +381,178 @@
         }
 
         .ios-switch input:disabled + .ios-slider {
-            opacity: 0.45;
+            opacity: 0.4;
             cursor: not-allowed;
         }
 
-        /* iOS Sliders */
+        /* Karta Baterii inspirowana środkowym ekranem ze zdjęcia */
+        .battery-hero-card {
+            padding: 16px 18px 18px;
+        }
+
+        .battery-hero-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+        }
+
+        .battery-big-pct {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+            font-size: 36px;
+            font-weight: 700;
+            letter-spacing: -0.8px;
+            line-height: 1.05;
+        }
+
+        .battery-big-pct.err-state {
+            font-size: 22px;
+            color: var(--err);
+            font-weight: 600;
+        }
+
+        .battery-sub-caption {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 6px;
+        }
+
+        .battery-info-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: rgba(142, 142, 147, 0.25);
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .battery-progress-track {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: var(--bar-track);
+            margin-top: 14px;
+            overflow: hidden;
+        }
+
+        .battery-progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--green);
+            transition: width 0.35s ease;
+        }
+
+        .battery-progress-fill.low {
+            background: var(--warn);
+        }
+
+        .battery-progress-fill.crit {
+            background: var(--err);
+        }
+
+        .battery-chart-placeholder {
+            height: 112px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 16px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        /* Spinner w stylu iOS */
+        .ios-spinner {
+            width: 22px;
+            height: 22px;
+            border: 2.2px solid rgba(142, 142, 147, 0.28);
+            border-top-color: var(--muted);
+            border-radius: 50%;
+            animation: spin 0.85s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Dolny szklany pasek wyszukiwania (iOS 26 Bottom Search Pill) */
+        .bottom-search-dock {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 45;
+            padding: 10px 16px 18px;
+            background: linear-gradient(to top, var(--bg) 55%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .search-pill {
+            max-width: 608px;
+            margin: 0 auto;
+            height: 44px;
+            border-radius: 999px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-highlight), 0 8px 24px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(24px) saturate(190%);
+            -webkit-backdrop-filter: blur(24px) saturate(190%);
+            display: flex;
+            align-items: center;
+            padding: 0 14px;
+            gap: 9px;
+            pointer-events: auto;
+        }
+
+        .search-pill svg {
+            width: 17px;
+            height: 17px;
+            color: var(--muted);
+            flex-shrink: 0;
+        }
+
+        .search-pill input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 16.5px;
+            outline: none;
+            min-width: 0;
+        }
+
+        .search-pill input::placeholder {
+            color: var(--muted);
+        }
+
+        .search-clear-btn {
+            background: rgba(142, 142, 147, 0.35);
+            color: var(--text);
+            border: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .search-clear-btn.visible {
+            display: inline-flex;
+        }
+
+        /* Sliders */
         .slider-cell {
-            padding: 12px 16px;
+            padding: 13px 16px;
             position: relative;
         }
 
@@ -480,7 +560,7 @@
             content: "";
             position: absolute;
             left: 16px;
-            right: 0;
+            right: 16px;
             bottom: 0;
             height: 0.5px;
             background: var(--sep);
@@ -490,16 +570,6 @@
             display: flex;
             align-items: center;
             gap: 12px;
-        }
-
-        .slider-ico {
-            color: var(--muted);
-            width: 20px;
-            height: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
         }
 
         input[type="range"].ios-range {
@@ -515,15 +585,15 @@
         input[type="range"].ios-range::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 28px;
-            height: 28px;
+            width: 26px;
+            height: 26px;
             border-radius: 50%;
             background: #ffffff;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), 0 0 1px rgba(0, 0, 0, 0.2);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
             cursor: pointer;
         }
 
-        /* iOS Display Appearance Picker (Light / Dark Phone Previews) */
+        /* Wybór wyglądu (Jasny / Ciemny) */
         .appearance-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -545,39 +615,21 @@
 
         .phone-mockup {
             width: 66px;
-            height: 112px;
-            border-radius: 14px;
+            height: 110px;
+            border-radius: 15px;
             padding: 8px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             border: 2px solid var(--sep);
-            position: relative;
         }
 
-        .phone-mockup.light-mock {
-            background: #f2f2f7;
-        }
-
-        .phone-mockup.dark-mock {
-            background: #1c1c1e;
-        }
-
-        .mock-card {
-            height: 26px;
-            border-radius: 6px;
-        }
-
+        .phone-mockup.light-mock { background: #f2f2f7; }
+        .phone-mockup.dark-mock { background: #1c1c1e; }
+        .mock-card { height: 24px; border-radius: 7px; }
         .light-mock .mock-card { background: #ffffff; }
         .dark-mock .mock-card { background: #2c2c2e; }
-
-        .mock-time {
-            font-size: 13px;
-            font-weight: 700;
-            text-align: center;
-            margin-top: 2px;
-        }
-
+        .mock-time { font-size: 13px; font-weight: 700; text-align: center; }
         .light-mock .mock-time { color: #000000; }
         .dark-mock .mock-time { color: #ffffff; }
 
@@ -589,7 +641,6 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            margin-top: 2px;
         }
 
         .appearance-opt.selected .radio-circle {
@@ -606,16 +657,14 @@
             transform: rotate(45deg) translate(-1px, -1px);
         }
 
-        /* Action Row Button (iOS Blue Text Row) */
         .ios-action-row {
             width: 100%;
             background: none;
             border: none;
             color: var(--accent);
-            font-size: 17px;
-            letter-spacing: -0.4px;
+            font-size: 16.5px;
             text-align: left;
-            padding: 12px 16px;
+            padding: 13px 16px;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -626,10 +675,10 @@
             background: var(--card-pressed);
         }
 
-        /* Subpage Transition */
+        /* Podstrony */
         .subpage {
             display: none;
-            animation: iosPush 0.22s cubic-bezier(0.2, 0.85, 0.3, 1);
+            animation: iosPush 0.2s cubic-bezier(0.2, 0.85, 0.3, 1);
         }
 
         .subpage.active {
@@ -637,23 +686,22 @@
         }
 
         @keyframes iosPush {
-            from { opacity: 0; transform: translateX(22px); }
+            from { opacity: 0; transform: translateX(18px); }
             to { opacity: 1; transform: translateX(0); }
         }
 
         .profile-hero {
             text-align: center;
-            padding: 8px 16px 20px;
+            padding: 6px 16px 18px;
         }
 
         .profile-hero h2 {
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 600;
-            letter-spacing: -0.4px;
         }
 
         .profile-hero p {
-            font-size: 14px;
+            font-size: 13.5px;
             color: var(--muted);
             margin-top: 2px;
         }
@@ -662,7 +710,7 @@
             background: transparent;
             border: none;
             color: var(--muted);
-            font-size: 17px;
+            font-size: 16.5px;
             text-align: right;
             outline: none;
             width: 55%;
@@ -672,19 +720,14 @@
             color: var(--text);
         }
 
-        #dev-section {
-            display: none;
-        }
-
-        #dev-section.unlocked {
-            display: block;
-        }
+        #dev-section { display: none; }
+        #dev-section.unlocked { display: block; }
 
         .empty-search {
             text-align: center;
             color: var(--muted);
             padding: 36px 16px;
-            font-size: 16px;
+            font-size: 15.5px;
             display: none;
         }
     </style>
@@ -692,28 +735,17 @@
 <body>
     <!-- WIDOK GŁÓWNY -->
     <div id="main-view">
-        <header class="ios-navbar" id="main-navbar">
-            <button class="nav-back" onclick="goHome()">
-                <svg viewBox="0 0 13 21"><polyline points="11 2 2 10.5 11 19"/></svg>
-                <span>Pulpit</span>
+        <header class="ios-topbar">
+            <button class="glass-circle-btn" onclick="goHome()" aria-label="Pulpit" title="Pulpit">
+                <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
-            <div class="nav-center-title">Ustawienia</div>
-            <button class="nav-right-btn" onclick="openSubpage('general')">v1.0.2</button>
+            <div class="topbar-title">Ustawienia</div>
+            <button class="glass-pill-btn" onclick="openSubpage('general')">v1.0.2</button>
         </header>
 
         <div class="container">
-            <h1 class="ios-large-title">Ustawienia</h1>
-
-            <div class="search-wrap">
-                <span class="search-ico">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.3" y2="16.3"/></svg>
-                </span>
-                <input id="search-input" class="search-input" type="text" placeholder="Szukaj" oninput="applySearch()">
-                <button id="search-clear" class="search-clear" onclick="clearSearch()" aria-label="Wyczyść">✕</button>
-            </div>
-
-            <!-- Karta konta (styl Apple ID) -->
-            <div class="ios-group">
+            <!-- Karta konta -->
+            <div class="ios-card">
                 <div class="profile-row" onclick="handleProfileClick()">
                     <div class="profile-left">
                         <div class="avatar" id="main-avatar">Z</div>
@@ -726,15 +758,22 @@
                 </div>
             </div>
 
-            <div class="ios-group" id="list-top"></div>
-            <div class="ios-group" id="list-mid"></div>
-            <div class="ios-group" id="list-low"></div>
-            <div class="ios-group" id="list-apps"></div>
+            <!-- Grupa 1: Łączność i Bateria (układ wzorowany na screenie) -->
+            <div class="ios-card" id="list-top"></div>
 
-            <!-- Sekcja programisty po 5 kliknięciach -->
+            <!-- Grupa 2: Ogólne, Dostępność, Ekran itd. -->
+            <div class="ios-card" id="list-mid"></div>
+
+            <!-- Grupa 3: Prywatność, Powiadomienia, Dźwięki -->
+            <div class="ios-card" id="list-low"></div>
+
+            <!-- Grupa 4: Aplikacje -->
+            <div class="ios-card" id="list-apps"></div>
+
+            <!-- Opcje programisty (po 5 kliknięciach w profil) -->
             <div id="dev-section">
                 <div class="ios-section-header">Opcje programisty</div>
-                <div class="ios-group">
+                <div class="ios-card">
                     <div class="ios-row with-icon static">
                         <div class="row-left">
                             <div class="ios-icon" style="background:#5856d6;">
@@ -755,60 +794,68 @@
 
             <div id="empty-search" class="empty-search">Brak wyników</div>
         </div>
+
+        <!-- Dolna pigułka wyszukiwania (iOS 26 style) -->
+        <div class="bottom-search-dock">
+            <div class="search-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.3" y2="16.3"/></svg>
+                <input id="search-input" type="text" placeholder="Szukaj" oninput="applySearch()">
+                <button id="search-clear" class="search-clear-btn" onclick="clearSearch()" aria-label="Wyczyść">✕</button>
+            </div>
+        </div>
     </div>
 
     <!-- PODSTRONA -->
     <div id="subpage-view" class="subpage">
-        <header class="ios-navbar always-title scrolled">
-            <button class="nav-back" onclick="closeSubpage()">
-                <svg viewBox="0 0 13 21"><polyline points="11 2 2 10.5 11 19"/></svg>
-                <span>Ustawienia</span>
+        <header class="ios-topbar">
+            <button class="glass-circle-btn" onclick="goBackSubpage()" aria-label="Wstecz">
+                <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
-            <div id="sub-top-title" class="nav-center-title"></div>
-            <span style="min-width:80px;"></span>
+            <div id="sub-top-title" class="topbar-title"></div>
+            <span style="width:38px;"></span>
         </header>
 
-        <div class="container" style="padding-top:12px;">
+        <div class="container">
             <div id="sub-body"></div>
         </div>
     </div>
 
     <script>
-        const STORAGE_KEY = 'zenos_settings_ios_v1';
+        const STORAGE_KEY = 'zenos_settings_ios26_v1';
 
         const ICONS = {
             wifi: `<svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>`,
             bluetooth: `<svg viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>`,
             cellular: `<svg viewBox="0 0 24 24"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg>`,
+            battery: `<svg viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><rect x="5" y="10" width="9" height="4" fill="currentColor" stroke="none"/></svg>`,
+            vpn: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M11.5 3a17 17 0 0 0 0 18"/><path d="M12.5 3a17 17 0 0 1 0 18"/></svg>`,
+            general: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+            accessibility: `<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="m5 9 7 1 7-1"/><path d="m12 10 0 5"/><path d="m9 21 3-6 3 6"/></svg>`,
+            display: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+            focus: `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
             notifications: `<svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
             sounds: `<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
-            focus: `<svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
-            screentime: `<svg viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>`,
-            general: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
-            display: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
-            homescreen: `<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>`,
-            accessibility: `<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="m5 9 7 1 7-1"/><path d="m12 10 0 5"/><path d="m9 21 3-6 3 6"/></svg>`,
             privacy: `<svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>`,
-            battery: `<svg viewBox="0 0 24 24"><rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><rect x="5" y="10" width="9" height="4" fill="currentColor" stroke="none"/></svg>`,
+            screentime: `<svg viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></svg>`,
             apps: `<svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`
         };
 
         const SECTIONS = [
             { id: 'wifi', group: 'top', title: 'Wi-Fi', icon: ICONS.wifi, color: '#007aff', keys: 'wifi siec internet polaczenie' },
             { id: 'bluetooth', group: 'top', title: 'Bluetooth', icon: ICONS.bluetooth, color: '#007aff', keys: 'bluetooth urzadzenia audio parowanie' },
-            { id: 'cellular', group: 'top', title: 'Sieć komórkowa', icon: ICONS.cellular, color: '#34c759', keys: 'siec komorkowa lte dane typ polaczenia' },
+            { id: 'cellular', group: 'top', title: 'Sieć komórkowa', icon: ICONS.cellular, color: '#34c759', keys: 'siec komorkowa lte dane' },
+            { id: 'battery', group: 'top', title: 'Bateria', icon: ICONS.battery, color: '#34c759', keys: 'bateria ladowanie tryb zasilania power mode' },
+            { id: 'vpn', group: 'top', title: 'VPN', icon: ICONS.vpn, color: '#007aff', keys: 'vpn tunel siec prywatna' },
 
-            { id: 'notifications', group: 'mid', title: 'Powiadomienia', icon: ICONS.notifications, color: '#ff3b30', keys: 'powiadomienia alerty dzwieki' },
-            { id: 'sounds', group: 'mid', title: 'Dźwięki i haptyka', icon: ICONS.sounds, color: '#ff2d55', keys: 'dzwieki wibracje haptyka glosnosc' },
+            { id: 'general', group: 'mid', title: 'Ogólne', icon: ICONS.general, color: '#8e8e93', keys: 'ogolne informacje system wersja' },
+            { id: 'accessibility', group: 'mid', title: 'Dostępność', icon: ICONS.accessibility, color: '#007aff', keys: 'dostepnosc ruch animacje' },
+            { id: 'display', group: 'mid', title: 'Ekran i jasność', icon: ICONS.display, color: '#007aff', keys: 'ekran jasnosc motyw ciemny jasny' },
             { id: 'focus', group: 'mid', title: 'Tryb skupienia', icon: ICONS.focus, color: '#5856d6', keys: 'skupienie focus nie przeszkadzac' },
-            { id: 'screentime', group: 'mid', title: 'Czas przed ekranem', icon: ICONS.screentime, color: '#5856d6', keys: 'czas przed ekranem sesja' },
 
-            { id: 'general', group: 'low', title: 'Ogólne', icon: ICONS.general, color: '#8e8e93', keys: 'ogolne informacje system przegladarka' },
-            { id: 'display', group: 'low', title: 'Ekran i jasność', icon: ICONS.display, color: '#007aff', keys: 'ekran jasnosc motyw ciemny jasny' },
-            { id: 'homescreen', group: 'low', title: 'Ekran początkowy', icon: ICONS.homescreen, color: '#32ade6', keys: 'ekran glowny poczatkowy pulpit aplikacje' },
-            { id: 'accessibility', group: 'low', title: 'Dostępność', icon: ICONS.accessibility, color: '#007aff', keys: 'dostepnosc ruch animacje' },
-            { id: 'privacy', group: 'low', title: 'Prywatność i ochrona', icon: ICONS.privacy, color: '#007aff', keys: 'prywatnosc ochrona lokalizacja uprawnienia' },
-            { id: 'battery', group: 'low', title: 'Bateria', icon: ICONS.battery, color: '#34c759', keys: 'bateria ladowanie oszczedzanie' },
+            { id: 'notifications', group: 'low', title: 'Powiadomienia', icon: ICONS.notifications, color: '#ff3b30', keys: 'powiadomienia alerty dzwieki' },
+            { id: 'sounds', group: 'low', title: 'Dźwięki i haptyka', icon: ICONS.sounds, color: '#ff2d55', keys: 'dzwieki wibracje haptyka glosnosc' },
+            { id: 'privacy', group: 'low', title: 'Prywatność i ochrona', icon: ICONS.privacy, color: '#007aff', keys: 'prywatnosc ochrona lokalizacja gps' },
+            { id: 'screentime', group: 'low', title: 'Czas przed ekranem', icon: ICONS.screentime, color: '#5856d6', keys: 'czas przed ekranem sesja' },
 
             { id: 'apps', group: 'apps', title: 'Aplikacje', icon: ICONS.apps, color: '#5856d6', keys: 'aplikacje programy lista' }
         ];
@@ -820,6 +867,7 @@
             hapticsOn: true,
             reduceMotion: false,
             brightness: 85,
+            showBatteryPct: true,
             sessionStart: Date.now()
         };
 
@@ -834,7 +882,7 @@
 
         let prefs = loadPrefs();
         let profileTaps = 0;
-        let currentSubpageId = null;
+        let navStack = [];
 
         const hwState = {
             online: typeof navigator.onLine === 'boolean' ? navigator.onLine : null,
@@ -854,6 +902,8 @@
             batterySupported: false,
             batteryPct: null,
             charging: null,
+            chargingTime: null,
+            dischargingTime: null,
             batteryError: null,
 
             focusSupported: false,
@@ -881,10 +931,10 @@
                     hwState.connDownlink = typeof conn.downlink === 'number' ? conn.downlink : null;
                     hwState.connError = null;
                 } else {
-                    hwState.connError = 'API Network Information jest niedostępne (odczytano tylko status online/offline).';
+                    hwState.connError = 'API Network Information niedostępne (odczytano tylko status online/offline).';
                 }
             } catch {
-                hwState.connError = 'Nie można odczytać parametrów połączenia.';
+                hwState.connError = 'Nie można odczytać parametrów sieci.';
             }
             hwState.online = typeof navigator.onLine === 'boolean' ? navigator.onLine : null;
         }
@@ -909,7 +959,10 @@
                     hwState.batterySupported = true;
                     hwState.batteryPct = Math.round(bat.level * 100);
                     hwState.charging = Boolean(bat.charging);
+                    hwState.chargingTime = Number.isFinite(bat.chargingTime) ? bat.chargingTime : null;
+                    hwState.dischargingTime = Number.isFinite(bat.dischargingTime) ? bat.dischargingTime : null;
                     hwState.batteryError = null;
+
                     bat.addEventListener('levelchange', () => {
                         hwState.batteryPct = Math.round(bat.level * 100);
                         refreshCurrentView();
@@ -952,7 +1005,7 @@
                 }
             } catch {
                 hwState.appsList = null;
-                hwState.appsError = 'Nie można wczytać listy aplikacji — brak dostępu do środowiska nadrzędnego.';
+                hwState.appsError = 'Nie można wczytać listy aplikacji — brak dostępu do parent.';
             }
 
             try {
@@ -1030,7 +1083,8 @@
                     settings: {
                         theme: prefs.theme,
                         brightness: prefs.brightness,
-                        reduceMotion: prefs.reduceMotion
+                        reduceMotion: prefs.reduceMotion,
+                        showBatteryPct: prefs.showBatteryPct
                     }
                 }, '*');
             } catch {}
@@ -1039,8 +1093,8 @@
         function formatRowRight(sec) {
             switch (sec.id) {
                 case 'wifi':
-                    if (hwState.online === true) return 'Online';
-                    if (hwState.online === false) return 'Offline';
+                    if (hwState.online === false) return 'Sieć niedostępna';
+                    if (hwState.online === true) return 'Połączono (Online)';
                     return 'Brak odczytu';
                 case 'bluetooth':
                     if (hwState.btConnectedDevice) return hwState.btConnectedDevice;
@@ -1048,49 +1102,35 @@
                     return 'Wył.';
                 case 'cellular':
                     if (hwState.connEffectiveType) return hwState.connEffectiveType.toUpperCase();
-                    if (hwState.online === false) return 'Brak sieci';
-                    return 'Brak danych';
-                case 'notifications':
-                    if (typeof Notification !== 'undefined') {
-                        return Notification.permission === 'granted' ? 'Wł.' : (Notification.permission === 'denied' ? 'Zablokowane' : 'Pytaj');
-                    }
-                    return 'Brak API';
-                case 'sounds':
-                    return `${prefs.volume}%`;
-                case 'focus':
-                    if (hwState.focusSupported) return hwState.focusActive ? 'Wł.' : 'Wył.';
-                    return 'Brak API';
-                case 'screentime': {
-                    const mins = Math.max(1, Math.floor((Date.now() - prefs.sessionStart) / 60000));
-                    return `${mins} min`;
-                }
-                case 'general':
-                    return '';
-                case 'display':
-                    return prefs.theme === 'light' ? 'Jasny' : 'Ciemny';
-                case 'homescreen':
-                    return '';
-                case 'accessibility':
-                    return '';
-                case 'privacy':
                     return '';
                 case 'battery':
                     if (hwState.batterySupported && typeof hwState.batteryPct === 'number') {
                         return `${hwState.batteryPct}%`;
                     }
-                    return 'Brak odczytu';
-                case 'apps':
-                    if (hwState.appsList) return `${hwState.appsList.length}`;
                     return '';
+                case 'vpn':
+                    return 'Nie połączono';
+                case 'display':
+                    return prefs.theme === 'light' ? 'Jasny' : 'Ciemny';
+                case 'focus':
+                    if (hwState.focusSupported) return hwState.focusActive ? 'Wł.' : 'Wył.';
+                    return '';
+                case 'notifications':
+                    if (typeof Notification !== 'undefined') {
+                        return Notification.permission === 'granted' ? 'Wł.' : (Notification.permission === 'denied' ? 'Zablokowane' : '');
+                    }
+                    return '';
+                case 'sounds':
+                    return `${prefs.volume}%`;
+                case 'screentime': {
+                    const mins = Math.max(1, Math.floor((Date.now() - prefs.sessionStart) / 60000));
+                    return `${mins} min`;
+                }
+                case 'apps':
+                    return hwState.appsList ? `${hwState.appsList.length}` : '';
                 default:
                     return '';
             }
-        }
-
-        function updateAvatarInitial() {
-            const initial = (prefs.userName.trim()[0] || 'Z').toUpperCase();
-            const mainAv = document.getElementById('main-avatar');
-            if (mainAv) mainAv.textContent = initial;
         }
 
         function renderMainList() {
@@ -1099,7 +1139,8 @@
 
             document.getElementById('prof-name').textContent = prefs.userName;
             document.getElementById('prof-sub').textContent = 'Profil lokalny • brak konta w chmurze';
-            updateAvatarInitial();
+            const initial = (prefs.userName.trim()[0] || 'Z').toUpperCase();
+            document.getElementById('main-avatar').textContent = initial;
 
             const sw360 = document.getElementById('sw-360');
             const resSub = document.getElementById('res-360-sub');
@@ -1181,8 +1222,9 @@
         }
 
         function refreshCurrentView() {
-            if (currentSubpageId) {
-                openSubpage(currentSubpageId);
+            const current = navStack[navStack.length - 1];
+            if (current) {
+                renderSubpage(current);
             } else {
                 renderMainList();
             }
@@ -1192,7 +1234,7 @@
             hwState.btError = null;
             if (!hwState.btApiSupported) {
                 hwState.btError = 'Nie można wczytać ani uruchomić Bluetooth — przeglądarka lub kontekst (brak HTTPS / blokada iframe) nie udostępnia Web Bluetooth API.';
-                openSubpage('bluetooth');
+                renderSubpage('bluetooth');
                 return;
             }
             try {
@@ -1207,18 +1249,18 @@
                     ? `Nie można wczytać urządzenia Bluetooth: ${err.message}`
                     : 'Anulowano lub brak dostępu do modułu Bluetooth.';
             }
-            openSubpage('bluetooth');
+            renderSubpage('bluetooth');
         };
 
         window.checkGeolocationNow = function() {
             hwState.geoError = null;
             if (!hwState.geoApiSupported) {
                 hwState.geoError = 'Nie można wczytać lokalizacji — Geolocation API jest niedostępne.';
-                openSubpage('privacy');
+                renderSubpage('privacy');
                 return;
             }
             hwState.geoStatus = 'Pobieranie...';
-            openSubpage('privacy');
+            renderSubpage('privacy');
             navigator.geolocation.getCurrentPosition(
                 (pos) => {
                     hwState.geoCoords = {
@@ -1228,7 +1270,7 @@
                     };
                     hwState.geoStatus = 'Odczytano';
                     hwState.geoError = null;
-                    if (currentSubpageId === 'privacy') openSubpage('privacy');
+                    if (navStack[navStack.length - 1] === 'privacy') renderSubpage('privacy');
                 },
                 (err) => {
                     hwState.geoCoords = null;
@@ -1236,7 +1278,7 @@
                     hwState.geoError = err && err.message
                         ? `Nie można wczytać lokalizacji: ${err.message}`
                         : 'Nie można wczytać lokalizacji (odmowa uprawnień lub brak sygnału).';
-                    if (currentSubpageId === 'privacy') openSubpage('privacy');
+                    if (navStack[navStack.length - 1] === 'privacy') renderSubpage('privacy');
                 },
                 { timeout: 8000 }
             );
@@ -1244,13 +1286,13 @@
 
         window.requestNotifPerm = async function() {
             if (typeof Notification === 'undefined' || typeof Notification.requestPermission !== 'function') {
-                openSubpage('notifications');
+                renderSubpage('notifications');
                 return;
             }
             try {
                 await Notification.requestPermission();
             } catch {}
-            openSubpage('notifications');
+            renderSubpage('notifications');
         };
 
         window.toggleFocusModeReal = function(desired) {
@@ -1267,7 +1309,7 @@
             } catch {
                 hwState.focusError = 'Nie można zmienić trybu skupienia.';
             }
-            openSubpage('focus');
+            renderSubpage('focus');
         };
 
         window.toggleBatterySaverReal = function(desired) {
@@ -1289,7 +1331,7 @@
             } catch {
                 hwState.saverError = 'Nie można zmienić trybu niskiego zużycia energii.';
             }
-            openSubpage('battery');
+            renderSubpage('powermode');
         };
 
         window.toggleViewport360 = function(enabled) {
@@ -1313,7 +1355,7 @@
         window.setThemeMode = function(mode) {
             prefs.theme = mode;
             savePrefs();
-            openSubpage('display');
+            renderSubpage('display');
         };
 
         window.setBrightnessVal = function(val) {
@@ -1331,6 +1373,11 @@
             savePrefs();
         };
 
+        window.setShowBatteryPct = function(val) {
+            prefs.showBatteryPct = Boolean(val);
+            savePrefs();
+        };
+
         window.saveAccountName = function(val) {
             prefs.userName = val.trim() || 'Użytkownik ZenOS';
             savePrefs();
@@ -1341,15 +1388,34 @@
         };
 
         function openSubpage(id) {
-            currentSubpageId = id;
-            probeConnection();
-            probeParentEnvironment();
-
-            const sec = SECTIONS.find(s => s.id === id) || { title: 'Konto ZenOS' };
+            navStack.push(id);
             document.getElementById('main-view').style.display = 'none';
             const sub = document.getElementById('subpage-view');
             sub.classList.add('active');
-            document.getElementById('sub-top-title').textContent = sec.title;
+            renderSubpage(id);
+        }
+
+        function goBackSubpage() {
+            navStack.pop();
+            if (navStack.length === 0) {
+                document.getElementById('subpage-view').classList.remove('active');
+                document.getElementById('main-view').style.display = 'block';
+                renderMainList();
+            } else {
+                renderSubpage(navStack[navStack.length - 1]);
+            }
+        }
+
+        function renderSubpage(id) {
+            probeConnection();
+            probeParentEnvironment();
+
+            const customTitles = {
+                account: 'Konto ZenOS',
+                powermode: 'Tryb zasilania'
+            };
+            const sec = SECTIONS.find(s => s.id === id);
+            document.getElementById('sub-top-title').textContent = customTitles[id] || (sec ? sec.title : 'Ustawienia');
 
             const body = document.getElementById('sub-body');
 
@@ -1362,7 +1428,7 @@
                         <p>Profil lokalny • zenos.local</p>
                     </div>
                     <div class="ios-section-header">Dane profilu</div>
-                    <div class="ios-group has-footer">
+                    <div class="ios-card has-footer">
                         <div class="ios-row static">
                             <span class="row-title">Imię i nazwa</span>
                             <input class="ios-text-input" type="text" value="${prefs.userName}" oninput="saveAccountName(this.value)">
@@ -1377,9 +1443,9 @@
             } else if (id === 'wifi') {
                 const onlineHtml = hwState.online === true
                     ? '<span class="status-ok">Połączono (Online)</span>'
-                    : (hwState.online === false ? '<span class="status-err">Brak połączenia (Offline)</span>' : '<span class="status-warn">Nie można odczytać</span>');
+                    : (hwState.online === false ? '<span class="status-err">Sieć niedostępna (Offline)</span>' : '<span class="status-warn">Nie można odczytać</span>');
                 body.innerHTML = `
-                    <div class="ios-group">
+                    <div class="ios-card">
                         <div class="ios-row static">
                             <span class="row-title">Status internetu</span>
                             <span class="row-right">${onlineHtml}</span>
@@ -1391,18 +1457,18 @@
                     </div>
 
                     <div class="ios-section-header">Diagnostyka</div>
-                    <div class="ios-group has-footer">
-                        <button class="ios-action-row" onclick="openSubpage('wifi')">
+                    <div class="ios-card has-footer">
+                        <button class="ios-action-row" onclick="renderSubpage('wifi')">
                             <span>Odśwież status połączenia</span>
                         </button>
                     </div>
                     <div class="ios-section-footer">
-                        Przeglądarka internetowa oraz osadzone okno aplikacji nie mają dostępu do karty Wi-Fi, skanowania pobliskich routerów ani nazwy sieci (SSID). ${hwState.connError ? hwState.connError : ''}
+                        Przeglądarka internetowa oraz osadzone okno nie mają dostępu do karty Wi-Fi, skanowania pobliskich routerów ani nazwy sieci (SSID). ${hwState.connError ? hwState.connError : ''}
                     </div>
                 `;
             } else if (id === 'bluetooth') {
                 body.innerHTML = `
-                    <div class="ios-group">
+                    <div class="ios-card">
                         <div class="ios-row static">
                             <span class="row-title">Moduł Web Bluetooth</span>
                             <span class="row-right">${hwState.btApiSupported ? '<span class="status-ok">Dostępny</span>' : '<span class="status-err">Niedostępny</span>'}</span>
@@ -1413,8 +1479,8 @@
                         </div>
                     </div>
 
-                    <div class="ios-section-header">Urządzenia</div>
-                    <div class="ios-group has-footer">
+                    <div class="ios-section-header">Moje urządzenia</div>
+                    <div class="ios-card has-footer">
                         <button class="ios-action-row" onclick="pairBluetoothDevice()">
                             <span>Wyszukaj i połącz urządzenie…</span>
                         </button>
@@ -1422,27 +1488,178 @@
                     <div class="ios-section-footer">
                         ${hwState.btError
                             ? `<span class="status-err">${hwState.btError}</span>`
-                            : 'Wyszukiwanie w tle jest zablokowane przez przeglądarkę — kliknij powyżej, aby wywołać systemowe okno wyboru urządzenia Bluetooth (wymaga obsługi Web Bluetooth i HTTPS).'}
+                            : 'Wyszukiwanie w tle jest zablokowane przez przeglądarkę — dotknij powyżej, aby otworzyć systemowe okno wyboru urządzenia Bluetooth (wymaga Web Bluetooth i HTTPS).'}
                     </div>
                 `;
             } else if (id === 'cellular') {
                 body.innerHTML = `
-                    <div class="ios-group has-footer">
+                    <div class="ios-card has-footer">
                         <div class="ios-row static">
-                            <span class="row-title">Dane sieci komórkowej / SIM</span>
+                            <span class="row-title">Karta SIM / Operator</span>
                             <span class="row-right status-err">Nie można wczytać</span>
                         </div>
                         <div class="ios-row static">
-                            <span class="row-title">Standard łącza (effectiveType)</span>
+                            <span class="row-title">Typ łącza (effectiveType)</span>
                             <span class="row-right">${hwState.connEffectiveType ? hwState.connEffectiveType.toUpperCase() : '<span class="status-warn">Brak odczytu</span>'}</span>
                         </div>
                         <div class="ios-row static">
-                            <span class="row-title">Szacowana prędkość</span>
+                            <span class="row-title">Szacowana przepustowość</span>
                             <span class="row-right">${typeof hwState.connDownlink === 'number' ? `${hwState.connDownlink} Mb/s` : '<span class="status-warn">Brak odczytu</span>'}</span>
                         </div>
                     </div>
                     <div class="ios-section-footer">
                         Nie można wczytać nazwy operatora, zasięgu sieci komórkowej ani przełączać transmisji danych SIM z poziomu przeglądarki.
+                    </div>
+                `;
+            } else if (id === 'vpn') {
+                body.innerHTML = `
+                    <div class="ios-card has-footer">
+                        <div class="ios-row static">
+                            <span class="row-title">Status VPN</span>
+                            <span class="row-right">Nie połączono</span>
+                        </div>
+                        <div class="ios-row static">
+                            <span class="row-title">Konfiguracje systemowe</span>
+                            <span class="row-right status-err">Nie można wczytać</span>
+                        </div>
+                    </div>
+                    <div class="ios-section-footer">
+                        Przeglądarka nie ma dostępu do profili VPN systemu operacyjnego.
+                    </div>
+                `;
+            } else if (id === 'battery') {
+                // Wzorowane dokładnie na środkowym ekranie ze zdjęcia
+                body.innerHTML = `
+                    <div class="ios-card battery-hero-card">
+                        <div class="battery-hero-top">
+                            <div>
+                                <div class="battery-big-pct err-state">Odczytywanie…</div>
+                                <div class="battery-sub-caption">Sprawdzanie Battery Status API</div>
+                            </div>
+                            <div class="battery-info-dot">i</div>
+                        </div>
+                        <div class="battery-progress-track">
+                            <div class="battery-progress-fill" style="width:0%"></div>
+                        </div>
+                    </div>
+                    <div class="ios-card">
+                        <div class="battery-chart-placeholder">
+                            <div class="ios-spinner"></div>
+                            <span>Wczytywanie danych baterii…</span>
+                        </div>
+                    </div>
+                `;
+
+                probeBattery().then(() => {
+                    if (navStack[navStack.length - 1] !== 'battery') return;
+
+                    const hasPct = hwState.batterySupported && typeof hwState.batteryPct === 'number';
+                    const pctVal = hasPct ? hwState.batteryPct : 0;
+                    const barClass = pctVal <= 15 ? 'crit' : (pctVal <= 25 ? 'low' : '');
+
+                    const subCaption = hasPct
+                        ? (hwState.charging ? 'Ładowanie podłączone' : 'Zasilanie bateryjne (brak ładowarki)')
+                        : 'Nie można wczytać danych z kontrolera baterii';
+
+                    const healthText = hasPct ? 'Brak odczytu z systemu' : 'Nie można wczytać';
+                    const powerModeStatus = hwState.saverSupported
+                        ? (hwState.saverActive ? 'Niskie zużycie' : 'Standardowy')
+                        : 'Nie można wczytać';
+
+                    body.innerHTML = `
+                        <!-- Karta główna baterii -->
+                        <div class="ios-card battery-hero-card">
+                            <div class="battery-hero-top">
+                                <div>
+                                    ${hasPct
+                                        ? `<div class="battery-big-pct">${pctVal}<span style="font-size:24px;font-weight:600;">%</span></div>`
+                                        : `<div class="battery-big-pct err-state">Nie można wczytać</div>`
+                                    }
+                                    <div class="battery-sub-caption">${subCaption}</div>
+                                </div>
+                                <div class="battery-info-dot" title="Dane pochodzą bezpośrednio z Battery API / DeviceTelemetry">i</div>
+                            </div>
+                            <div class="battery-progress-track">
+                                <div class="battery-progress-fill ${barClass}" style="width:${pctVal}%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Druga karta ze spinnerem / brakiem historii zużycia (jak na screenie) -->
+                        <div class="ios-card">
+                            <div class="battery-chart-placeholder">
+                                <div class="ios-spinner"></div>
+                                <span>${hwState.batteryError || 'Historia zużycia baterii nie jest udostępniana przez przeglądarkę'}</span>
+                            </div>
+                        </div>
+
+                        <!-- Trzecia karta z podmenu (Battery Health, Charging, Power Mode, Battery Percentage) -->
+                        <div class="ios-card">
+                            <div class="ios-row static">
+                                <span class="row-title">Kondycja baterii</span>
+                                <span class="row-right ${hasPct ? '' : 'status-err'}">${healthText}</span>
+                            </div>
+                            <div class="ios-row static">
+                                <span class="row-title">Ładowanie</span>
+                                <span class="row-right ${hasPct ? (hwState.charging ? 'status-ok' : '') : 'status-err'}">
+                                    ${hasPct ? (hwState.charging ? 'Aktywne' : 'Nie podłączono') : 'Nie można wczytać'}
+                                </span>
+                            </div>
+                            <div class="ios-row" onclick="openSubpage('powermode')">
+                                <span class="row-title">Tryb zasilania</span>
+                                <div class="row-right">
+                                    <span class="${hwState.saverSupported ? '' : 'status-err'}">${powerModeStatus}</span>
+                                    <svg class="chevron" viewBox="0 0 8 13"><polyline points="1.5 1.5 6.5 6.5 1.5 11.5"/></svg>
+                                </div>
+                            </div>
+                            <div class="ios-row static">
+                                <span class="row-title">Procent baterii</span>
+                                <label class="ios-switch">
+                                    <input type="checkbox" ${prefs.showBatteryPct ? 'checked' : ''} onchange="setShowBatteryPct(this.checked)">
+                                    <span class="ios-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else if (id === 'powermode') {
+                // Wzorowane dokładnie na trzecim ekranie ze zdjęcia (Power Mode)
+                body.innerHTML = `
+                    <div class="ios-card has-footer">
+                        <div class="ios-row static">
+                            <span class="row-title">Adaptacyjne zasilanie</span>
+                            <span class="row-right status-err">Nie można wczytać</span>
+                        </div>
+                        <div class="ios-row static">
+                            <span class="row-title">Powiadomienia adaptacyjne</span>
+                            <label class="ios-switch">
+                                <input type="checkbox" disabled>
+                                <span class="ios-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="ios-section-footer">
+                        Funkcja Adaptacyjnego zasilania wymaga natywnego sterownika systemu iOS i nie jest dostępna w przeglądarce.
+                    </div>
+
+                    <div class="ios-card has-footer">
+                        ${hwState.saverSupported
+                            ? `<div class="ios-row static">
+                                    <span class="row-title">Tryb niskiego zużycia energii</span>
+                                    <label class="ios-switch">
+                                        <input type="checkbox" ${hwState.saverActive ? 'checked' : ''} onchange="toggleBatterySaverReal(this.checked)">
+                                        <span class="ios-slider"></span>
+                                    </label>
+                               </div>`
+                            : `<div class="ios-row static">
+                                    <span class="row-title">Tryb niskiego zużycia energii</span>
+                                    <span class="row-right status-err">Nie można wczytać</span>
+                               </div>`
+                        }
+                    </div>
+                    <div class="ios-section-footer">
+                        ${hwState.saverSupported
+                            ? 'Ogranicza aktywność w tle i efekty wizualne w środowisku ZenOS.'
+                            : `<span class="status-err">${hwState.saverError}</span>`}
                     </div>
                 `;
             } else if (id === 'notifications') {
@@ -1452,9 +1669,9 @@
                     ? '<span class="status-ok">Dozwolone</span>'
                     : (perm === 'denied' ? '<span class="status-err">Zablokowane</span>' : (perm === 'default' ? 'Nie ustawiono' : '<span class="status-err">Nie można wczytać</span>'));
                 body.innerHTML = `
-                    <div class="ios-group has-footer">
+                    <div class="ios-card has-footer">
                         <div class="ios-row static">
-                            <span class="row-title">Uprawnienia przeglądarki</span>
+                            <span class="row-title">Uprawnienia powiadomień</span>
                             <span class="row-right">${permLabel}</span>
                         </div>
                         ${supported && perm === 'default' ? `
@@ -1470,16 +1687,12 @@
             } else if (id === 'sounds') {
                 body.innerHTML = `
                     <div class="ios-section-header">Poziom w interfejsie</div>
-                    <div class="ios-group has-footer">
+                    <div class="ios-card has-footer">
                         <div class="slider-cell">
                             <div class="slider-row">
-                                <span class="slider-ico">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
-                                </span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
                                 <input class="ios-range" type="range" min="0" max="100" value="${prefs.volume}" oninput="setVolumeVal(this.value)">
-                                <span class="slider-ico">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-                                </span>
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
                             </div>
                         </div>
                         <div class="ios-row static">
@@ -1497,7 +1710,7 @@
             } else if (id === 'focus') {
                 if (hwState.focusSupported) {
                     body.innerHTML = `
-                        <div class="ios-group has-footer">
+                        <div class="ios-card has-footer">
                             <div class="ios-row static">
                                 <span class="row-title">Tryb skupienia</span>
                                 <label class="ios-switch">
@@ -1510,7 +1723,7 @@
                     `;
                 } else {
                     body.innerHTML = `
-                        <div class="ios-group has-footer">
+                        <div class="ios-card has-footer">
                             <div class="ios-row static">
                                 <span class="row-title">Status trybu skupienia</span>
                                 <span class="row-right status-err">Nie można wczytać</span>
@@ -1524,7 +1737,7 @@
                 const mins = Math.floor(totalSec / 60);
                 const secs = totalSec % 60;
                 body.innerHTML = `
-                    <div class="ios-group has-footer">
+                    <div class="ios-card has-footer">
                         <div class="ios-row static">
                             <span class="row-title">Czas aktywnej sesji</span>
                             <span class="row-right">${mins} min ${secs} s</span>
@@ -1538,7 +1751,7 @@
                 `;
             } else if (id === 'general') {
                 body.innerHTML = `
-                    <div class="ios-group">
+                    <div class="ios-card">
                         <div class="ios-row static">
                             <span class="row-title">Nazwa</span>
                             <span class="row-right">ZenOS</span>
@@ -1553,7 +1766,7 @@
                         </div>
                     </div>
                     <div class="ios-section-header">Środowisko przeglądarki</div>
-                    <div class="ios-group">
+                    <div class="ios-card">
                         <div class="ios-row static">
                             <div class="row-labels">
                                 <div class="row-title">User-Agent</div>
@@ -1565,11 +1778,11 @@
             } else if (id === 'display') {
                 body.innerHTML = `
                     <div class="ios-section-header">Wygląd</div>
-                    <div class="ios-group">
+                    <div class="ios-card">
                         <div class="appearance-grid">
                             <button class="appearance-opt ${prefs.theme === 'light' ? 'selected' : ''}" onclick="setThemeMode('light')">
                                 <div class="phone-mockup light-mock">
-                                    <div class="mock-time">9:41</div>
+                                    <div class="mock-time">1:48</div>
                                     <div>
                                         <div class="mock-card" style="margin-bottom:5px;"></div>
                                         <div class="mock-card"></div>
@@ -1581,7 +1794,7 @@
 
                             <button class="appearance-opt ${prefs.theme === 'dark' ? 'selected' : ''}" onclick="setThemeMode('dark')">
                                 <div class="phone-mockup dark-mock">
-                                    <div class="mock-time">9:41</div>
+                                    <div class="mock-time">1:48</div>
                                     <div>
                                         <div class="mock-card" style="margin-bottom:5px;"></div>
                                         <div class="mock-card"></div>
@@ -1594,16 +1807,12 @@
                     </div>
 
                     <div class="ios-section-header">Jasność</div>
-                    <div class="ios-group has-footer">
+                    <div class="ios-card has-footer">
                         <div class="slider-cell">
                             <div class="slider-row">
-                                <span class="slider-ico">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
-                                </span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
                                 <input class="ios-range" type="range" min="15" max="100" value="${prefs.brightness}" oninput="setBrightnessVal(this.value)">
-                                <span class="slider-ico">
-                                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
-                                </span>
+                                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
                             </div>
                         </div>
                     </div>
@@ -1611,20 +1820,10 @@
                         Zmiana motywu (Jasny / Ciemny) działa natychmiast. Przeglądarka nie udostępnia API do zmiany fizycznego podświetlenia ekranu.
                     </div>
                 `;
-            } else if (id === 'homescreen') {
-                body.innerHTML = `
-                    <div class="ios-group has-footer">
-                        <div class="ios-row static">
-                            <span class="row-title">Interfejs pulpitu (parent.Kernel)</span>
-                            <span class="row-right">${hwState.kernelAvailable ? '<span class="status-ok">Połączono</span>' : '<span class="status-err">Brak dostępu</span>'}</span>
-                        </div>
-                    </div>
-                    <div class="ios-section-footer">Nawigacja do pulpitu działa wyłącznie po osadzeniu wewnątrz środowiska ZenOS udostępniającego <code>parent.Kernel</code>.</div>
-                `;
             } else if (id === 'accessibility') {
                 body.innerHTML = `
                     <div class="ios-section-header">Ruch</div>
-                    <div class="ios-group has-footer">
+                    <div class="ios-card has-footer">
                         <div class="ios-row static">
                             <span class="row-title">Redukuj ruch</span>
                             <label class="ios-switch">
@@ -1640,7 +1839,7 @@
                     ? `${hwState.geoCoords.lat}, ${hwState.geoCoords.lon} (±${hwState.geoCoords.acc} m)`
                     : 'Brak odczytu';
                 body.innerHTML = `
-                    <div class="ios-group">
+                    <div class="ios-card">
                         <div class="ios-row static">
                             <span class="row-title">Usługi lokalizacji (GPS / Sieć)</span>
                             <span class="row-right">${hwState.geoStatus}</span>
@@ -1651,7 +1850,7 @@
                         </div>
                     </div>
 
-                    <div class="ios-group has-footer">
+                    <div class="ios-card has-footer">
                         <button class="ios-action-row" onclick="checkGeolocationNow()">
                             <span>Sprawdź bieżącą lokalizację…</span>
                         </button>
@@ -1659,53 +1858,13 @@
                     <div class="ios-section-footer">
                         ${hwState.geoError
                             ? `<span class="status-err">${hwState.geoError}</span>`
-                            : 'Kliknięcie wywoła prawdziwe zapytanie Geolocation API przeglądarki.'}
+                            : 'Dotknięcie wywoła prawdziwe zapytanie Geolocation API przeglądarki.'}
                     </div>
                 `;
-            } else if (id === 'battery') {
-                body.innerHTML = `<div class="ios-section-footer">Odczytywanie danych baterii…</div>`;
-                probeBattery().then(() => {
-                    if (currentSubpageId !== 'battery') return;
-                    const pctText = (hwState.batterySupported && typeof hwState.batteryPct === 'number')
-                        ? `${hwState.batteryPct}%`
-                        : '<span class="status-err">Nie można wczytać</span>';
-                    const chgText = (hwState.batterySupported && typeof hwState.charging === 'boolean')
-                        ? (hwState.charging ? '<span class="status-ok">Ładowanie</span>' : 'Nie ładuje')
-                        : '<span class="status-err">Nie można wczytać</span>';
-
-                    const saverRow = hwState.saverSupported
-                        ? `<div class="ios-row static">
-                                <span class="row-title">Tryb niskiego zużycia energii</span>
-                                <label class="ios-switch">
-                                    <input type="checkbox" ${hwState.saverActive ? 'checked' : ''} onchange="toggleBatterySaverReal(this.checked)">
-                                    <span class="ios-slider"></span>
-                                </label>
-                           </div>`
-                        : `<div class="ios-row static">
-                                <span class="row-title">Tryb niskiego zużycia energii</span>
-                                <span class="row-right status-err">Nie można wczytać</span>
-                           </div>`;
-
-                    body.innerHTML = `
-                        <div class="ios-group has-footer">
-                            <div class="ios-row static">
-                                <span class="row-title">Poziom naładowania</span>
-                                <span class="row-right">${pctText}</span>
-                            </div>
-                            <div class="ios-row static">
-                                <span class="row-title">Stan zasilania</span>
-                                <span class="row-right">${chgText}</span>
-                            </div>
-                            ${saverRow}
-                        </div>
-                        ${hwState.batteryError ? `<div class="ios-section-footer status-err">${hwState.batteryError}</div>` : ''}
-                        ${!hwState.saverSupported ? `<div class="ios-section-footer">${hwState.saverError}</div>` : ''}
-                    `;
-                });
             } else if (id === 'apps') {
                 if (hwState.appsList) {
                     body.innerHTML = `
-                        <div class="ios-group">
+                        <div class="ios-card">
                             ${hwState.appsList.map(a => `
                                 <div class="ios-row" onclick="openAppFromSettings('${a.id}')">
                                     <span class="row-title">${a.name}</span>
@@ -1716,7 +1875,7 @@
                     `;
                 } else {
                     body.innerHTML = `
-                        <div class="ios-group has-footer">
+                        <div class="ios-card has-footer">
                             <div class="ios-row static">
                                 <span class="row-title">Lista aplikacji</span>
                                 <span class="row-right status-err">Nie można wczytać</span>
@@ -1726,13 +1885,6 @@
                     `;
                 }
             }
-        }
-
-        function closeSubpage() {
-            currentSubpageId = null;
-            document.getElementById('subpage-view').classList.remove('active');
-            document.getElementById('main-view').style.display = 'block';
-            renderMainList();
         }
 
         function openAppFromSettings(appId) {
@@ -1751,14 +1903,6 @@
             } catch {}
         }
 
-        // iOS Large Title Collapse on Scroll
-        window.addEventListener('scroll', () => {
-            const nav = document.getElementById('main-navbar');
-            if (nav) {
-                nav.classList.toggle('scrolled', window.scrollY > 24);
-            }
-        }, { passive: true });
-
         window.addEventListener('online', () => {
             probeConnection();
             refreshCurrentView();
@@ -1771,7 +1915,7 @@
 
         applyThemeToSystem();
         probeBattery().finally(() => {
-            if (!currentSubpageId) renderMainList();
+            if (navStack.length === 0) renderMainList();
         });
     </script>
 </body>
