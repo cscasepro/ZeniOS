@@ -16,6 +16,8 @@
             --sep: rgba(255, 255, 255, 0.12);
             --accent: #0a84ff;
             --green: #30d158;
+            --warn: #ff9f0a;
+            --err: #ff453a;
             --search-bg: rgba(118, 118, 128, 0.24);
         }
 
@@ -30,6 +32,8 @@
             --sep: rgba(0, 0, 0, 0.1);
             --accent: #007aff;
             --green: #34c759;
+            --warn: #ff9500;
+            --err: #ff3b30;
             --search-bg: rgba(118, 118, 128, 0.14);
         }
 
@@ -42,7 +46,7 @@
 
         body {
             width: 100%;
-            height: 100%;
+            min-height: 100vh;
             background: var(--bg);
             color: var(--text);
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
@@ -68,6 +72,23 @@
             padding: 6px 13px;
             border-radius: 999px;
             cursor: pointer;
+        }
+
+        .action-btn {
+            background: var(--accent);
+            border: none;
+            color: #ffffff;
+            font-size: 13.5px;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .action-btn.secondary {
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--border);
         }
 
         h1.big-title {
@@ -187,6 +208,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 12px;
             padding: 12px 15px;
             border-bottom: 1px solid var(--sep);
             cursor: pointer;
@@ -223,9 +245,12 @@
         .row-title {
             font-size: 15.5px;
             font-weight: 400;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+        }
+
+        .row-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
         }
 
         .row-right {
@@ -233,8 +258,24 @@
             align-items: center;
             gap: 8px;
             color: var(--muted);
-            font-size: 14px;
+            font-size: 13.5px;
             flex-shrink: 0;
+            text-align: right;
+        }
+
+        .status-err {
+            color: var(--err);
+            font-weight: 500;
+        }
+
+        .status-warn {
+            color: var(--warn);
+            font-weight: 500;
+        }
+
+        .status-ok {
+            color: var(--green);
+            font-weight: 500;
         }
 
         .chev {
@@ -368,6 +409,19 @@
             line-height: 1.45;
         }
 
+        .diag-box {
+            padding: 14px 15px;
+            font-size: 13.5px;
+            line-height: 1.45;
+        }
+
+        .diag-actions {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
         #dev-section {
             display: none;
         }
@@ -406,7 +460,7 @@
                 <div class="avatar">Z</div>
                 <div>
                     <div id="prof-name" class="profile-name">Użytkownik ZenOS</div>
-                    <div id="prof-sub" class="profile-sub">Konto ZenOS • ZenCloud</div>
+                    <div id="prof-sub" class="profile-sub">Profil lokalny • brak połączenia z kontem</div>
                 </div>
             </div>
             <span class="chev">›</span>
@@ -426,7 +480,7 @@
                         <div class="icon-sq" style="background:#111827;">📐</div>
                         <div>
                             <div class="row-title">Rozdzielczość 360 × 720 px</div>
-                            <div id="res-360-sub" style="font-size:12px;color:var(--muted);">Pełny ekran</div>
+                            <div id="res-360-sub" class="row-sub">Sprawdzanie...</div>
                         </div>
                     </div>
                     <label class="ios-switch">
@@ -452,72 +506,243 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'zenos_settings_v1';
+        const STORAGE_KEY = 'zenos_settings_v2';
 
         const SECTIONS = [
-            { id: 'account', group: 'top', title: 'Konto ZenOS', icon: '👤', color: '#0a84ff', value: 'Zalogowany', keys: 'konto zenos profil zencloud' },
-            { id: 'wifi', group: 'top', title: 'Wi-Fi', icon: '📶', color: '#007aff', valueKey: 'wifiOn', keys: 'wifi siec internet' },
-            { id: 'bluetooth', group: 'top', title: 'Bluetooth', icon: '🔵', color: '#007aff', valueKey: 'btOn', keys: 'bluetooth urzadzenia audio' },
-            { id: 'cellular', group: 'top', title: 'Sieć komórkowa', icon: '📡', color: '#30d158', valueKey: 'cellularOn', keys: 'siec komorkowa lte dane' },
+            { id: 'account', group: 'top', title: 'Konto i profil', icon: '👤', color: '#0a84ff', keys: 'konto profil lokalny' },
+            { id: 'wifi', group: 'top', title: 'Internet i Wi-Fi', icon: '📶', color: '#007aff', keys: 'wifi siec internet polaczenie' },
+            { id: 'bluetooth', group: 'top', title: 'Bluetooth', icon: '🔵', color: '#007aff', keys: 'bluetooth urzadzenia audio parowanie' },
+            { id: 'cellular', group: 'top', title: 'Sieć komórkowa', icon: '📡', color: '#30d158', keys: 'siec komorkowa lte dane typ polaczenia' },
 
-            { id: 'notifications', group: 'mid', title: 'Powiadomienia', icon: '🔔', color: '#ff3b30', valueKey: 'notifOn', keys: 'powiadomienia alerty dzwieki' },
-            { id: 'sounds', group: 'mid', title: 'Dźwięki i wibracje', icon: '🔊', color: '#ff2d55', valueKey: 'volume', suffix: '%', keys: 'dzwieki wibracje glosnosc' },
-            { id: 'focus', group: 'mid', title: 'Skupienie', icon: '🌙', color: '#5e5ce6', valueKey: 'focusOn', keys: 'skupienie focus nie przeszkadzac' },
-            { id: 'screentime', group: 'mid', title: 'Czas przed ekranem', icon: '⏳', color: '#5856d6', value: 'Aktywny', keys: 'czas przed ekranem limity' },
+            { id: 'notifications', group: 'mid', title: 'Powiadomienia', icon: '🔔', color: '#ff3b30', keys: 'powiadomienia alerty dzwieki' },
+            { id: 'sounds', group: 'mid', title: 'Dźwięki i wibracje', icon: '🔊', color: '#ff2d55', keys: 'dzwieki wibracje glosnosc' },
+            { id: 'focus', group: 'mid', title: 'Skupienie', icon: '🌙', color: '#5e5ce6', keys: 'skupienie focus nie przeszkadzac' },
+            { id: 'screentime', group: 'mid', title: 'Czas przed ekranem', icon: '⏳', color: '#5856d6', keys: 'czas przed ekranem sesja' },
 
-            { id: 'general', group: 'low', title: 'Ogólne', icon: '⚙️', color: '#8e8e93', value: 'v1.0.2', keys: 'ogolne informacje system wersja' },
-            { id: 'display', group: 'low', title: 'Ekran i jasność', icon: '☀️', color: '#0a84ff', valueKey: 'theme', keys: 'ekran jasnosc motyw ciemny jasny' },
-            { id: 'homescreen', group: 'low', title: 'Ekran główny', icon: '🏠', color: '#32ade6', value: 'Liquid Glass', keys: 'ekran glowny ikony pulpit' },
-            { id: 'accessibility', group: 'low', title: 'Dostępność', icon: '♿', color: '#0a84ff', valueKey: 'reduceMotion', keys: 'dostepnosc ruch animacje' },
-            { id: 'privacy', group: 'low', title: 'Prywatność i ochrona', icon: '🛡️', color: '#007aff', valueKey: 'locationOn', keys: 'prywatnosc ochrona lokalizacja' },
-            { id: 'battery', group: 'low', title: 'Bateria', icon: '🔋', color: '#30d158', valueKey: 'batteryPct', suffix: '%', keys: 'bateria ladowanie oszczedzanie' },
+            { id: 'general', group: 'low', title: 'Ogólne', icon: '⚙️', color: '#8e8e93', keys: 'ogolne informacje system przegladarka' },
+            { id: 'display', group: 'low', title: 'Ekran i jasność', icon: '☀️', color: '#0a84ff', keys: 'ekran jasnosc motyw ciemny jasny' },
+            { id: 'homescreen', group: 'low', title: 'Ekran główny', icon: '🏠', color: '#32ade6', keys: 'ekran glowny pulpit aplikacje' },
+            { id: 'accessibility', group: 'low', title: 'Dostępność', icon: '♿', color: '#0a84ff', keys: 'dostepnosc ruch animacje' },
+            { id: 'privacy', group: 'low', title: 'Prywatność i lokalizacja', icon: '🛡️', color: '#007aff', keys: 'prywatnosc ochrona lokalizacja uprawnienia' },
+            { id: 'battery', group: 'low', title: 'Bateria', icon: '🔋', color: '#30d158', keys: 'bateria ladowanie oszczedzanie' },
 
-            { id: 'apps', group: 'apps', title: 'Aplikacje', icon: '📱', color: '#007aff', value: '15', keys: 'aplikacje programy lista' }
+            { id: 'apps', group: 'apps', title: 'Aplikacje', icon: '📱', color: '#007aff', keys: 'aplikacje programy lista' }
         ];
 
-        const defaultSettings = {
+        // Przechowujemy wyłącznie ustawienia lokalne samego interfejsu (nie udajemy stanu sprzętu)
+        const defaultUiPrefs = {
             userName: 'Użytkownik ZenOS',
-            userHandle: 'zenos.local',
             theme: 'dark',
-            wifiOn: true,
-            wifiSsid: 'ZenNet_5G',
-            btOn: false,
-            cellularOn: true,
-            notifOn: true,
             volume: 75,
             hapticsOn: true,
-            focusOn: false,
             reduceMotion: false,
-            locationOn: false,
             brightness: 85,
-            lowPowerMode: false,
-            batteryPct: 100,
-            charging: false,
-            viewport360: false
+            sessionStart: Date.now()
         };
 
-        function loadSettings() {
+        function loadPrefs() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                return { ...defaultSettings, ...(raw ? JSON.parse(raw) : {}) };
+                return { ...defaultUiPrefs, ...(raw ? JSON.parse(raw) : {}) };
             } catch {
-                return { ...defaultSettings };
+                return { ...defaultUiPrefs };
             }
         }
 
-        let settings = loadSettings();
+        let prefs = loadPrefs();
         let profileTaps = 0;
+        let currentSubpageId = null;
 
-        function saveSettings() {
+        // Prawdziwy odczyt środowiska / API (bez zmyślania)
+        const hwState = {
+            online: typeof navigator.onLine === 'boolean' ? navigator.onLine : null,
+            connType: null,
+            connEffectiveType: null,
+            connDownlink: null,
+            connError: null,
+
+            btApiSupported: Boolean(navigator.bluetooth && typeof navigator.bluetooth.requestDevice === 'function'),
+            btConnectedDevice: null,
+            btError: null,
+
+            geoApiSupported: Boolean(navigator.geolocation && typeof navigator.geolocation.getCurrentPosition === 'function'),
+            geoStatus: 'Nie sprawdzono',
+            geoCoords: null,
+            geoError: null,
+
+            batterySupported: false,
+            batteryPct: null,
+            charging: null,
+            batteryError: null,
+
+            focusSupported: false,
+            focusActive: null,
+            focusError: 'Brak interfejsu FocusMode w środowisku nadrzędnym',
+
+            saverSupported: false,
+            saverActive: null,
+            saverError: 'Brak interfejsu BatterySaver w środowisku nadrzędnym',
+
+            viewport360Supported: false,
+            viewport360Active: null,
+            viewport360Error: 'Brak obsługi zmiany rozdzielczości w środowisku nadrzędnym',
+
+            brightnessSupported: false,
+            brightnessError: 'Brak sprzętowego sterowania jasnością w przeglądarce',
+
+            kernelAvailable: false,
+            appsList: null,
+            appsError: null
+        };
+
+        function probeConnection() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+                const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+                if (conn) {
+                    hwState.connType = conn.type || null;
+                    hwState.connEffectiveType = conn.effectiveType || null;
+                    hwState.connDownlink = typeof conn.downlink === 'number' ? conn.downlink : null;
+                    hwState.connError = null;
+                } else {
+                    hwState.connError = 'API Network Information niedostępne (odczytano tylko status online/offline)';
+                }
+            } catch (e) {
+                hwState.connError = 'Nie można odczytać parametrów sieci';
+            }
+            hwState.online = typeof navigator.onLine === 'boolean' ? navigator.onLine : null;
+        }
+
+        async function probeBattery() {
+            // Najpierw próba odczytu z parent.DeviceTelemetry jeśli istnieje
+            try {
+                const snap = parent && parent.DeviceTelemetry && typeof parent.DeviceTelemetry.getSnapshot === 'function'
+                    ? parent.DeviceTelemetry.getSnapshot()
+                    : null;
+                if (snap && typeof snap.level === 'number') {
+                    hwState.batterySupported = true;
+                    hwState.batteryPct = snap.level;
+                    hwState.charging = typeof snap.charging === 'boolean' ? snap.charging : null;
+                    hwState.batteryError = null;
+                    return;
+                }
+            } catch {}
+
+            // Następnie standardowe Battery Status API
+            if (typeof navigator.getBattery === 'function') {
+                try {
+                    const bat = await navigator.getBattery();
+                    hwState.batterySupported = true;
+                    hwState.batteryPct = Math.round(bat.level * 100);
+                    hwState.charging = Boolean(bat.charging);
+                    hwState.batteryError = null;
+                    bat.addEventListener('levelchange', () => {
+                        hwState.batteryPct = Math.round(bat.level * 100);
+                        refreshCurrentView();
+                    });
+                    bat.addEventListener('chargingchange', () => {
+                        hwState.charging = Boolean(bat.charging);
+                        refreshCurrentView();
+                    });
+                } catch {
+                    hwState.batterySupported = false;
+                    hwState.batteryPct = null;
+                    hwState.charging = null;
+                    hwState.batteryError = 'Nie można odczytać stanu baterii (brak dostępu lub uprawnień)';
+                }
+            } else {
+                hwState.batterySupported = false;
+                hwState.batteryPct = null;
+                hwState.charging = null;
+                hwState.batteryError = 'Nie można wczytać stanu baterii — brak obsługi Battery API w środowisku';
+            }
+        }
+
+        function probeParentEnvironment() {
+            // Kernel & Apps
+            try {
+                hwState.kernelAvailable = Boolean(parent && parent.Kernel);
+            } catch {
+                hwState.kernelAvailable = false;
+            }
+
+            try {
+                const manifestApps = parent && parent.ZenManifest && Array.isArray(parent.ZenManifest.apps)
+                    ? parent.ZenManifest.apps
+                    : null;
+                if (manifestApps && manifestApps.length > 0) {
+                    hwState.appsList = manifestApps;
+                    hwState.appsError = null;
+                } else {
+                    hwState.appsList = null;
+                    hwState.appsError = 'Nie można wczytać listy aplikacji (brak ZenManifest.apps)';
+                }
+            } catch {
+                hwState.appsList = null;
+                hwState.appsError = 'Nie można wczytać listy aplikacji (brak dostępu do parent)';
+            }
+
+            // FocusMode
+            try {
+                if (parent && parent.FocusMode && typeof parent.FocusMode.isEnabled === 'function') {
+                    hwState.focusSupported = true;
+                    hwState.focusActive = Boolean(parent.FocusMode.isEnabled());
+                    hwState.focusError = null;
+                } else {
+                    hwState.focusSupported = false;
+                    hwState.focusActive = null;
+                    hwState.focusError = 'Nie można odczytać trybu skupienia (brak FocusMode)';
+                }
+            } catch {
+                hwState.focusSupported = false;
+                hwState.focusActive = null;
+                hwState.focusError = 'Nie można odczytać trybu skupienia';
+            }
+
+            // BatterySaver
+            try {
+                if (parent && parent.BatterySaver && typeof parent.BatterySaver.isEnabled === 'function') {
+                    hwState.saverSupported = true;
+                    hwState.saverActive = Boolean(parent.BatterySaver.isEnabled());
+                    hwState.saverError = null;
+                } else {
+                    hwState.saverSupported = false;
+                    hwState.saverActive = null;
+                    hwState.saverError = 'Nie można odczytać oszczędzania energii (brak BatterySaver)';
+                }
+            } catch {
+                hwState.saverSupported = false;
+                hwState.saverActive = null;
+                hwState.saverError = 'Nie można odczytać oszczędzania energii';
+            }
+
+            // Viewport 360
+            try {
+                if (parent && parent.Kernel && typeof parent.Kernel.viewport360 === 'boolean') {
+                    hwState.viewport360Supported = true;
+                    hwState.viewport360Active = parent.Kernel.viewport360;
+                    hwState.viewport360Error = null;
+                } else {
+                    hwState.viewport360Supported = false;
+                    hwState.viewport360Active = null;
+                    hwState.viewport360Error = 'Nie można odczytać/zmienić rozdzielczości 360×720 (brak Kernel.viewport360)';
+                }
+            } catch {
+                hwState.viewport360Supported = false;
+                hwState.viewport360Active = null;
+                hwState.viewport360Error = 'Brak dostępu do Kernel.viewport360';
+            }
+        }
+
+        function savePrefs() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
             } catch {}
             applyThemeToSystem();
-            pushToParentKernel();
+            pushPrefsToParent();
         }
 
         function applyThemeToSystem() {
-            const isLight = settings.theme === 'light';
+            const isLight = prefs.theme === 'light';
             document.body.classList.toggle('light', isLight);
             try {
                 if (parent && parent.document && parent.document.body) {
@@ -527,48 +752,88 @@
             } catch {}
         }
 
-        function pushToParentKernel() {
+        function pushPrefsToParent() {
             try {
                 parent.postMessage({
                     type: 'SETTINGS_SYNC',
                     settings: {
-                        theme: settings.theme,
-                        brightness: settings.brightness,
-                        focusMode: settings.focusOn,
-                        batterySaver: settings.lowPowerMode,
-                        viewport360: settings.viewport360
+                        theme: prefs.theme,
+                        brightness: prefs.brightness,
+                        reduceMotion: prefs.reduceMotion
                     }
                 }, '*');
             } catch {}
         }
 
-        function readRealHardware() {
-            try {
-                const snap = parent.DeviceTelemetry?.getSnapshot?.();
-                if (snap) {
-                    if (typeof snap.level === 'number') settings.batteryPct = snap.level;
-                    if (typeof snap.charging === 'boolean') settings.charging = snap.charging;
+        function formatRowRight(sec) {
+            switch (sec.id) {
+                case 'account':
+                    return 'Lokalny';
+                case 'wifi':
+                    if (hwState.online === true) return 'Online';
+                    if (hwState.online === false) return 'Offline';
+                    return 'Brak odczytu';
+                case 'bluetooth':
+                    if (hwState.btConnectedDevice) return hwState.btConnectedDevice;
+                    if (!hwState.btApiSupported) return 'Brak API';
+                    return 'Brak połączenia';
+                case 'cellular':
+                    if (hwState.connEffectiveType) return hwState.connEffectiveType.toUpperCase();
+                    if (hwState.online === false) return 'Offline';
+                    return 'Brak danych';
+                case 'notifications':
+                    return 'Brak API';
+                case 'sounds':
+                    return `${prefs.volume}%`;
+                case 'focus':
+                    if (hwState.focusSupported) return hwState.focusActive ? 'Wł.' : 'Wył.';
+                    return 'Brak API';
+                case 'screentime': {
+                    const mins = Math.max(1, Math.floor((Date.now() - prefs.sessionStart) / 60000));
+                    return `${mins} min`;
                 }
-            } catch {}
-            if (typeof parent.Kernel?.viewport360 === 'boolean') {
-                settings.viewport360 = parent.Kernel.viewport360;
+                case 'general':
+                    return 'v1.0.2';
+                case 'display':
+                    return prefs.theme === 'light' ? 'Jasny' : 'Ciemny';
+                case 'homescreen':
+                    return hwState.kernelAvailable ? 'Kernel OK' : 'Brak Kernel';
+                case 'accessibility':
+                    return prefs.reduceMotion ? 'Wł.' : 'Wył.';
+                case 'privacy':
+                    if (!hwState.geoApiSupported) return 'Brak API';
+                    return hwState.geoCoords ? 'Odczytano' : 'Nie sprawdzono';
+                case 'battery':
+                    if (hwState.batterySupported && typeof hwState.batteryPct === 'number') {
+                        return `${hwState.batteryPct}%`;
+                    }
+                    return 'Brak odczytu';
+                case 'apps':
+                    if (hwState.appsList) return `${hwState.appsList.length}`;
+                    return 'Brak listy';
+                default:
+                    return '';
             }
         }
 
-        function formatRowRight(sec) {
-            if (sec.value !== undefined) return sec.value;
-            if (sec.valueKey === 'theme') return settings.theme === 'light' ? 'Jasny' : 'Ciemny';
-            if (sec.valueKey === 'batteryPct') return `${settings.batteryPct}%`;
-            if (sec.suffix) return `${settings[sec.valueKey]}${sec.suffix}`;
-            return settings[sec.valueKey] ? 'Wł.' : 'Wył.';
-        }
-
         function renderMainList() {
-            readRealHardware();
-            document.getElementById('prof-name').textContent = settings.userName;
-            document.getElementById('prof-sub').textContent = `Konto ZenOS • ${settings.userHandle}`;
-            document.getElementById('sw-360').checked = Boolean(settings.viewport360);
-            document.getElementById('res-360-sub').textContent = settings.viewport360 ? '360 × 720 px aktywne' : 'Pełny ekran';
+            probeConnection();
+            probeParentEnvironment();
+
+            document.getElementById('prof-name').textContent = prefs.userName;
+            document.getElementById('prof-sub').textContent = 'Profil lokalny • brak połączenia z chmurą';
+
+            const sw360 = document.getElementById('sw-360');
+            const resSub = document.getElementById('res-360-sub');
+            if (hwState.viewport360Supported) {
+                sw360.disabled = false;
+                sw360.checked = Boolean(hwState.viewport360Active);
+                resSub.textContent = hwState.viewport360Active ? '360 × 720 px aktywne' : 'Pełny ekran';
+            } else {
+                sw360.disabled = true;
+                sw360.checked = false;
+                resSub.textContent = hwState.viewport360Error;
+            }
 
             const groups = {
                 top: document.getElementById('list-top'),
@@ -592,6 +857,7 @@
                     </div>
                 `).join('');
             });
+
             applySearch();
         }
 
@@ -633,63 +899,161 @@
             }
         }
 
-        function toggleViewport360(enabled) {
-            settings.viewport360 = Boolean(enabled);
-            document.getElementById('res-360-sub').textContent = settings.viewport360 ? '360 × 720 px aktywne' : 'Pełny ekran';
-            saveSettings();
+        function refreshCurrentView() {
+            if (currentSubpageId) {
+                openSubpage(currentSubpageId);
+            } else {
+                renderMainList();
+            }
+        }
+
+        // Prawdziwe akcje / próby odczytu
+        window.pairBluetoothDevice = async function() {
+            hwState.btError = null;
+            if (!hwState.btApiSupported) {
+                hwState.btError = 'Nie można wczytać ani uruchomić Bluetooth — przeglądarka lub kontekst (np. brak HTTPS / blokada iframe) nie udostępnia Web Bluetooth API.';
+                openSubpage('bluetooth');
+                return;
+            }
             try {
-                parent.postMessage({ type: 'SET_VIEWPORT_360', enabled: settings.viewport360 }, '*');
-            } catch {}
-        }
+                const device = await navigator.bluetooth.requestDevice({
+                    acceptAllDevices: true
+                });
+                hwState.btConnectedDevice = device.name || device.id || 'Wybrane urządzenie';
+                hwState.btError = null;
+            } catch (err) {
+                hwState.btConnectedDevice = null;
+                hwState.btError = err && err.message
+                    ? `Nie można połączyć/wczytać urządzenia Bluetooth: ${err.message}`
+                    : 'Anulowano lub nie można uzyskać dostępu do Bluetooth.';
+            }
+            openSubpage('bluetooth');
+        };
 
-        function switchRowHtml(label, key, onChangeExtra) {
-            const checked = Boolean(settings[key]) ? 'checked' : '';
-            return `
-                <div class="row-item static">
-                    <span class="row-title">${label}</span>
-                    <label class="ios-switch">
-                        <input type="checkbox" ${checked} onchange="setBool('${key}', this.checked, ${onChangeExtra || 'null'})">
-                        <span class="ios-slider"></span>
-                    </label>
-                </div>
-            `;
-        }
+        window.checkGeolocationNow = function() {
+            hwState.geoError = null;
+            if (!hwState.geoApiSupported) {
+                hwState.geoError = 'Nie można odczytać lokalizacji — Geolocation API jest niedostępne w tym środowisku.';
+                openSubpage('privacy');
+                return;
+            }
+            hwState.geoStatus = 'Pobieranie...';
+            openSubpage('privacy');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    hwState.geoCoords = {
+                        lat: pos.coords.latitude.toFixed(5),
+                        lon: pos.coords.longitude.toFixed(5),
+                        acc: Math.round(pos.coords.accuracy)
+                    };
+                    hwState.geoStatus = 'Odczytano';
+                    hwState.geoError = null;
+                    if (currentSubpageId === 'privacy') openSubpage('privacy');
+                },
+                (err) => {
+                    hwState.geoCoords = null;
+                    hwState.geoStatus = 'Błąd odczytu';
+                    hwState.geoError = err && err.message
+                        ? `Nie można odczytać lokalizacji: ${err.message}`
+                        : 'Nie można wczytać lokalizacji (odmowa uprawnień lub brak sygnału).';
+                    if (currentSubpageId === 'privacy') openSubpage('privacy');
+                },
+                { timeout: 8000 }
+            );
+        };
 
-        window.setBool = function(key, val, extraFn) {
-            settings[key] = Boolean(val);
-            if (typeof extraFn === 'function') extraFn(settings[key]);
-            saveSettings();
+        window.toggleFocusModeReal = function(desired) {
+            try {
+                if (parent && parent.FocusMode && typeof parent.FocusMode.setEnabled === 'function') {
+                    parent.FocusMode.setEnabled(Boolean(desired));
+                    hwState.focusActive = typeof parent.FocusMode.isEnabled === 'function'
+                        ? Boolean(parent.FocusMode.isEnabled())
+                        : Boolean(desired);
+                    hwState.focusError = null;
+                } else {
+                    hwState.focusError = 'Nie można zmienić trybu skupienia — brak sterownika FocusMode w środowisku.';
+                }
+            } catch {
+                hwState.focusError = 'Nie można zmienić trybu skupienia (błąd komunikacji).';
+            }
+            openSubpage('focus');
+        };
+
+        window.toggleBatterySaverReal = function(desired) {
+            try {
+                if (parent && parent.BatterySaver && typeof parent.BatterySaver.toggle === 'function') {
+                    const curr = typeof parent.BatterySaver.isEnabled === 'function'
+                        ? Boolean(parent.BatterySaver.isEnabled())
+                        : null;
+                    if (curr !== Boolean(desired)) {
+                        parent.BatterySaver.toggle();
+                    }
+                    hwState.saverActive = typeof parent.BatterySaver.isEnabled === 'function'
+                        ? Boolean(parent.BatterySaver.isEnabled())
+                        : Boolean(desired);
+                    hwState.saverError = null;
+                } else {
+                    hwState.saverError = 'Nie można zmienić oszczędzania energii — brak sterownika BatterySaver w środowisku.';
+                }
+            } catch {
+                hwState.saverError = 'Nie można zmienić oszczędzania energii (błąd komunikacji).';
+            }
+            openSubpage('battery');
+        };
+
+        window.toggleViewport360 = function(enabled) {
+            try {
+                if (parent && parent.Kernel && 'viewport360' in parent.Kernel) {
+                    parent.Kernel.viewport360 = Boolean(enabled);
+                    hwState.viewport360Active = Boolean(parent.Kernel.viewport360);
+                    hwState.viewport360Error = null;
+                    try {
+                        parent.postMessage({ type: 'SET_VIEWPORT_360', enabled: hwState.viewport360Active }, '*');
+                    } catch {}
+                } else {
+                    hwState.viewport360Error = 'Nie można zmienić rozdzielczości 360×720 — brak Kernel.viewport360.';
+                }
+            } catch {
+                hwState.viewport360Error = 'Nie można zmienić rozdzielczości 360×720.';
+            }
+            renderMainList();
         };
 
         window.setThemeMode = function(mode) {
-            settings.theme = mode;
-            saveSettings();
+            prefs.theme = mode;
+            savePrefs();
             openSubpage('display');
         };
 
         window.setBrightnessVal = function(val) {
-            settings.brightness = Number(val);
+            prefs.brightness = Number(val);
             const lbl = document.getElementById('lbl-bright');
-            if (lbl) lbl.textContent = `${settings.brightness}%`;
-            saveSettings();
-            try {
-                parent.postMessage({ type: 'SET_BRIGHTNESS', value: settings.brightness }, '*');
-            } catch {}
+            if (lbl) lbl.textContent = `${prefs.brightness}% (tylko podgląd UI)`;
+            savePrefs();
         };
 
         window.setVolumeVal = function(val) {
-            settings.volume = Number(val);
+            prefs.volume = Number(val);
             const lbl = document.getElementById('lbl-vol');
-            if (lbl) lbl.textContent = `${settings.volume}%`;
-            saveSettings();
+            if (lbl) lbl.textContent = `${prefs.volume}% (tylko wartość UI)`;
+            savePrefs();
+        };
+
+        window.setReduceMotion = function(val) {
+            prefs.reduceMotion = Boolean(val);
+            savePrefs();
         };
 
         window.saveAccountName = function(val) {
-            settings.userName = val.trim() || 'Użytkownik ZenOS';
-            saveSettings();
+            prefs.userName = val.trim() || 'Użytkownik ZenOS';
+            savePrefs();
         };
 
         function openSubpage(id) {
+            currentSubpageId = id;
+            probeConnection();
+            probeParentEnvironment();
+
             const sec = SECTIONS.find(s => s.id === id) || SECTIONS[0];
             document.getElementById('main-view').style.display = 'none';
             const sub = document.getElementById('subpage-view');
@@ -698,130 +1062,281 @@
             document.getElementById('sub-heading').textContent = sec.title;
 
             const body = document.getElementById('sub-body');
+
             if (id === 'account') {
                 body.innerHTML = `
                     <div class="group-card">
                         <div class="row-item static">
                             <span class="row-title">Nazwa profilu</span>
-                            <input type="text" value="${settings.userName}" onchange="saveAccountName(this.value)" style="background:transparent;border:none;color:var(--muted);text-align:right;font-size:15px;outline:none;">
+                            <input type="text" value="${prefs.userName}" onchange="saveAccountName(this.value)" style="background:transparent;border:none;color:var(--muted);text-align:right;font-size:15px;outline:none;">
                         </div>
                         <div class="row-item static">
-                            <span class="row-title">Identyfikator</span>
-                            <span style="color:var(--muted);">${settings.userHandle}</span>
+                            <span class="row-title">Typ konta</span>
+                            <span style="color:var(--muted);">Tylko pamięć lokalna (localStorage)</span>
                         </div>
                     </div>
+                    <div class="meta-note">Brak połączenia z serwerem konta — dane są zapisywane wyłącznie lokalnie w tym oknie.</div>
                 `;
             } else if (id === 'wifi') {
+                const onlineText = hwState.online === true
+                    ? '<span class="status-ok">Połączono (Online)</span>'
+                    : (hwState.online === false ? '<span class="status-err">Brak połączenia (Offline)</span>' : '<span class="status-warn">Nie można odczytać</span>');
                 body.innerHTML = `
-                    <div class="group-card">${switchRowHtml('Wi-Fi', 'wifiOn')}</div>
-                    <div class="sec-head">Dostępne sieci</div>
                     <div class="group-card">
-                        <div class="row-item static"><span>${settings.wifiSsid}</span><span style="color:var(--accent);">${settings.wifiOn ? 'Połączono' : 'Wyłączone'}</span></div>
-                        <div class="row-item static"><span>ZenOS_Guest</span><span style="color:var(--muted);">WPA2</span></div>
+                        <div class="row-item static">
+                            <span class="row-title">Stan sieci</span>
+                            <span>${onlineText}</span>
+                        </div>
+                        <div class="row-item static">
+                            <span class="row-title">Skanowanie sieci Wi-Fi i SSID</span>
+                            <span class="status-err">Nie można wczytać</span>
+                        </div>
+                    </div>
+                    <div class="group-card">
+                        <div class="diag-box">
+                            <div><strong>Dlaczego nie widać list sieci Wi-Fi?</strong> Przeglądarka oraz osadzone okno nie udostępniają listy pobliskich sieci Wi-Fi, nazwy SSID ani przełącznika karty Wi-Fi.</div>
+                            ${hwState.connError ? `<div class="row-sub" style="margin-top:6px;">${hwState.connError}</div>` : ''}
+                            <div class="diag-actions">
+                                <button class="action-btn secondary" onclick="openSubpage('wifi')">Odśwież status sieci</button>
+                            </div>
+                        </div>
                     </div>
                 `;
             } else if (id === 'bluetooth') {
                 body.innerHTML = `
-                    <div class="group-card">${switchRowHtml('Bluetooth', 'btOn')}</div>
-                    <div class="meta-note">Wyświetlane są wyłącznie stany ustawień obsługiwane przez środowisko.</div>
+                    <div class="group-card">
+                        <div class="row-item static">
+                            <span class="row-title">Web Bluetooth API</span>
+                            <span>${hwState.btApiSupported ? '<span class="status-ok">Dostępne</span>' : '<span class="status-err">Niedostępne</span>'}</span>
+                        </div>
+                        <div class="row-item static">
+                            <span class="row-title">Połączone urządzenie</span>
+                            <span>${hwState.btConnectedDevice ? `<span class="status-ok">${hwState.btConnectedDevice}</span>` : '<span class="status-warn">Brak</span>'}</span>
+                        </div>
+                    </div>
+                    <div class="group-card">
+                        <div class="diag-box">
+                            <div>${hwState.btError ? `<span class="status-err">${hwState.btError}</span>` : 'Możesz spróbować wybrać urządzenie Bluetooth przez systemowe okno wyboru (wymaga bezpiecznego kontekstu i obsługi w przeglądarce).'}</div>
+                            <div class="diag-actions">
+                                <button class="action-btn" onclick="pairBluetoothDevice()">Wyszukaj / połącz urządzenie</button>
+                            </div>
+                        </div>
+                    </div>
                 `;
             } else if (id === 'cellular') {
                 body.innerHTML = `
-                    <div class="group-card">${switchRowHtml('Dane komórkowe', 'cellularOn')}</div>
-                    <div class="group-card"><div class="row-item static"><span>Operator</span><span style="color:var(--muted);">ZenMobile</span></div></div>
+                    <div class="group-card">
+                        <div class="row-item static">
+                            <span class="row-title">Typ połączenia (effectiveType)</span>
+                            <span>${hwState.connEffectiveType ? hwState.connEffectiveType.toUpperCase() : '<span class="status-warn">Nie można odczytać</span>'}</span>
+                        </div>
+                        <div class="row-item static">
+                            <span class="row-title">Szacowana przepustowość</span>
+                            <span>${typeof hwState.connDownlink === 'number' ? `${hwState.connDownlink} Mb/s` : '<span class="status-warn">Nie można odczytać</span>'}</span>
+                        </div>
+                        <div class="row-item static">
+                            <span class="row-title">Operator / SIM / dane komórkowe</span>
+                            <span class="status-err">Nie można wczytać</span>
+                        </div>
+                    </div>
+                    <div class="meta-note">Przeglądarka nie podaje nazwy operatora sieci komórkowej ani nie pozwala przełączać transmisji danych SIM.</div>
                 `;
             } else if (id === 'notifications') {
+                const perm = typeof Notification !== 'undefined' ? Notification.permission : null;
                 body.innerHTML = `
-                    <div class="group-card">${switchRowHtml('Zezwalaj na powiadomienia', 'notifOn')}</div>
+                    <div class="group-card">
+                        <div class="row-item static">
+                            <span class="row-title">Uprawnienia powiadomień</span>
+                            <span>${perm ? perm : '<span class="status-err">Nie można wczytać</span>'}</span>
+                        </div>
+                    </div>
+                    <div class="meta-note">Wyświetlany jest wyłącznie status uprawnień powiadomień przeglądarki.</div>
                 `;
             } else if (id === 'sounds') {
                 body.innerHTML = `
                     <div class="group-card">
                         <div class="slider-box">
-                            <div class="slider-top"><span>Głośność</span><strong id="lbl-vol">${settings.volume}%</strong></div>
-                            <input type="range" min="0" max="100" value="${settings.volume}" oninput="setVolumeVal(this.value)">
+                            <div class="slider-top"><span>Suwak głośności</span><strong id="lbl-vol">${prefs.volume}% (tylko wartość UI)</strong></div>
+                            <input type="range" min="0" max="100" value="${prefs.volume}" oninput="setVolumeVal(this.value)">
                         </div>
-                        ${switchRowHtml('Wibracje interfejsu', 'hapticsOn')}
+                        <div class="row-item static">
+                            <span class="row-title">Wibracje interfejsu</span>
+                            <label class="ios-switch">
+                                <input type="checkbox" ${prefs.hapticsOn ? 'checked' : ''} onchange="prefs.hapticsOn = this.checked; savePrefs();">
+                                <span class="ios-slider"></span>
+                            </label>
+                        </div>
                     </div>
+                    <div class="meta-note">Przeglądarka nie pozwala odczytać ani zmienić sprzętowej głośności systemu.</div>
                 `;
             } else if (id === 'focus') {
-                body.innerHTML = `
-                    <div class="group-card">${switchRowHtml('Tryb skupienia', 'focusOn', '(v) => { try { parent.FocusMode?.setEnabled?.(v); } catch {} }')}</div>
-                    <div class="meta-note">Wycisza rozpraszające powiadomienia podczas pracy.</div>
-                `;
+                if (hwState.focusSupported) {
+                    body.innerHTML = `
+                        <div class="group-card">
+                            <div class="row-item static">
+                                <span class="row-title">Tryb skupienia (FocusMode)</span>
+                                <label class="ios-switch">
+                                    <input type="checkbox" ${hwState.focusActive ? 'checked' : ''} onchange="toggleFocusModeReal(this.checked)">
+                                    <span class="ios-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    body.innerHTML = `
+                        <div class="group-card">
+                            <div class="diag-box">
+                                <span class="status-err">${hwState.focusError}</span>
+                            </div>
+                        </div>
+                    `;
+                }
             } else if (id === 'screentime') {
+                const secs = Math.max(1, Math.floor((Date.now() - prefs.sessionStart) / 1000));
                 body.innerHTML = `
                     <div class="group-card">
-                        <div class="row-item static"><span>Dzisiejsza aktywność</span><span style="color:var(--muted);">Aktywna sesja</span></div>
-                        <div class="row-item static"><span>Limity aplikacji</span><span style="color:var(--muted);">Brak</span></div>
+                        <div class="row-item static">
+                            <span class="row-title">Czas bieżącej karty/sesji</span>
+                            <strong>${secs} s</strong>
+                        </div>
+                        <div class="row-item static">
+                            <span class="row-title">Historia ekranu urządzenia</span>
+                            <span class="status-err">Nie można wczytać</span>
+                        </div>
                     </div>
                 `;
             } else if (id === 'general') {
                 body.innerHTML = `
                     <div class="group-card">
-                        <div class="row-item static"><span>System</span><span style="color:var(--muted);">ZenOS</span></div>
+                        <div class="row-item static"><span>Interfejs</span><span style="color:var(--muted);">ZenOS Ustawienia</span></div>
                         <div class="row-item static"><span>Wersja</span><span style="color:var(--muted);">v1.0.2</span></div>
-                        <div class="row-item static"><span>Profil docelowy</span><span style="color:var(--muted);">Lekki / DRA-L21</span></div>
+                        <div class="row-item static"><span>Obiekt parent.Kernel</span><span>${hwState.kernelAvailable ? '<span class="status-ok">Dostępny</span>' : '<span class="status-err">Brak</span>'}</span></div>
+                        <div class="row-item static"><span>User-Agent</span><span class="row-sub" style="max-width:60%;">${navigator.userAgent}</span></div>
                     </div>
                 `;
             } else if (id === 'display') {
                 body.innerHTML = `
-                    <div class="sec-head">Wygląd</div>
+                    <div class="sec-head">Motyw (działa w tym oknie)</div>
                     <div class="group-card">
                         <div class="seg-row">
-                            <button class="seg-btn ${settings.theme === 'dark' ? 'active' : ''}" onclick="setThemeMode('dark')">Ciemny</button>
-                            <button class="seg-btn ${settings.theme === 'light' ? 'active' : ''}" onclick="setThemeMode('light')">Jasny</button>
+                            <button class="seg-btn ${prefs.theme === 'dark' ? 'active' : ''}" onclick="setThemeMode('dark')">Ciemny</button>
+                            <button class="seg-btn ${prefs.theme === 'light' ? 'active' : ''}" onclick="setThemeMode('light')">Jasny</button>
                         </div>
                     </div>
                     <div class="sec-head">Jasność</div>
                     <div class="group-card">
                         <div class="slider-box">
-                            <div class="slider-top"><span>Jasność ekranu</span><strong id="lbl-bright">${settings.brightness}%</strong></div>
-                            <input type="range" min="15" max="100" value="${settings.brightness}" oninput="setBrightnessVal(this.value)">
+                            <div class="slider-top"><span>Jasność</span><strong id="lbl-bright">${prefs.brightness}% (tylko podgląd UI)</strong></div>
+                            <input type="range" min="15" max="100" value="${prefs.brightness}" oninput="setBrightnessVal(this.value)">
                         </div>
                     </div>
+                    <div class="meta-note">${hwState.brightnessError}</div>
                 `;
             } else if (id === 'homescreen') {
                 body.innerHTML = `
                     <div class="group-card">
-                        <div class="row-item" onclick="openAppFromSettings('kalkulator')"><span>Kalkulator</span><span class="chev">›</span></div>
-                        <div class="row-item" onclick="openAppFromSettings('zegar')"><span>Zegar</span><span class="chev">›</span></div>
-                        <div class="row-item" onclick="openAppFromSettings('notatki')"><span>Notatki</span><span class="chev">›</span></div>
+                        <div class="row-item static">
+                            <span>Akcje pulpitu (Kernel.openApp / goHome)</span>
+                            <span>${hwState.kernelAvailable ? '<span class="status-ok">Dostępne</span>' : '<span class="status-err">Brak</span>'}</span>
+                        </div>
                     </div>
+                    <div class="meta-note">Przejścia do aplikacji działają tylko, gdy środowisko nadrzędne udostępnia <code>parent.Kernel</code>.</div>
                 `;
             } else if (id === 'accessibility') {
                 body.innerHTML = `
-                    <div class="group-card">${switchRowHtml('Ograniczenie ruchu', 'reduceMotion')}</div>
-                    <div class="meta-note">Pomocne przy uruchamianiu na starszych lub słabszych urządzeniach.</div>
+                    <div class="group-card">
+                        <div class="row-item static">
+                            <span class="row-title">Ograniczenie ruchu (preferencja UI)</span>
+                            <label class="ios-switch">
+                                <input type="checkbox" ${prefs.reduceMotion ? 'checked' : ''} onchange="setReduceMotion(this.checked)">
+                                <span class="ios-slider"></span>
+                            </label>
+                        </div>
+                    </div>
                 `;
             } else if (id === 'privacy') {
+                const coordsText = hwState.geoCoords
+                    ? `${hwState.geoCoords.lat}, ${hwState.geoCoords.lon} (±${hwState.geoCoords.acc} m)`
+                    : 'Brak odczytu';
                 body.innerHTML = `
-                    <div class="group-card">${switchRowHtml('Usługi lokalizacji', 'locationOn')}</div>
+                    <div class="group-card">
+                        <div class="row-item static">
+                            <span class="row-title">Status lokalizacji</span>
+                            <span>${hwState.geoStatus}</span>
+                        </div>
+                        <div class="row-item static">
+                            <span class="row-title">Współrzędne</span>
+                            <span>${coordsText}</span>
+                        </div>
+                    </div>
+                    <div class="group-card">
+                        <div class="diag-box">
+                            ${hwState.geoError ? `<div class="status-err" style="margin-bottom:8px;">${hwState.geoError}</div>` : ''}
+                            <button class="action-btn" onclick="checkGeolocationNow()">Pobierz prawdziwą lokalizację</button>
+                        </div>
+                    </div>
                 `;
             } else if (id === 'battery') {
-                body.innerHTML = `
-                    <div class="group-card">
-                        <div class="row-item static"><span>Poziom baterii</span><strong>${settings.batteryPct}%</strong></div>
-                        <div class="row-item static"><span>Ładowanie</span><span style="color:var(--muted);">${settings.charging ? 'Podłączono' : 'Nie podłączono'}</span></div>
-                        ${switchRowHtml('Tryb oszczędzania energii', 'lowPowerMode', '(v) => { try { if (parent.BatterySaver?.isEnabled?.() !== v) parent.BatterySaver?.toggle?.(); } catch {} }')}
-                    </div>
-                `;
+                probeBattery().then(() => {
+                    if (currentSubpageId !== 'battery') return;
+                    const pctText = (hwState.batterySupported && typeof hwState.batteryPct === 'number')
+                        ? `<strong>${hwState.batteryPct}%</strong>`
+                        : '<span class="status-err">Nie można wczytać</span>';
+                    const chgText = (hwState.batterySupported && typeof hwState.charging === 'boolean')
+                        ? (hwState.charging ? 'Podłączono' : 'Nie podłączono')
+                        : '<span class="status-err">Nie można wczytać</span>';
+
+                    const saverHtml = hwState.saverSupported
+                        ? `<div class="row-item static">
+                                <span class="row-title">Tryb oszczędzania energii</span>
+                                <label class="ios-switch">
+                                    <input type="checkbox" ${hwState.saverActive ? 'checked' : ''} onchange="toggleBatterySaverReal(this.checked)">
+                                    <span class="ios-slider"></span>
+                                </label>
+                           </div>`
+                        : `<div class="row-item static">
+                                <span class="row-title">Tryb oszczędzania energii</span>
+                                <span class="status-err">Nie można wczytać</span>
+                           </div>`;
+
+                    body.innerHTML = `
+                        <div class="group-card">
+                            <div class="row-item static"><span>Poziom baterii</span><span>${pctText}</span></div>
+                            <div class="row-item static"><span>Ładowanie</span><span>${chgText}</span></div>
+                            ${saverHtml}
+                        </div>
+                        ${hwState.batteryError ? `<div class="meta-note status-err">${hwState.batteryError}</div>` : ''}
+                        ${!hwState.saverSupported ? `<div class="meta-note">${hwState.saverError}</div>` : ''}
+                    `;
+                });
+
+                body.innerHTML = `<div class="meta-note">Sprawdzanie stanu baterii...</div>`;
             } else if (id === 'apps') {
-                const appsList = (parent.ZenManifest && parent.ZenManifest.apps) || [];
-                body.innerHTML = `
-                    <div class="group-card">
-                        ${appsList.map(a => `
-                            <div class="row-item" onclick="openAppFromSettings('${a.id}')">
-                                <span>${a.name}</span>
-                                <span class="chev">›</span>
+                if (hwState.appsList) {
+                    body.innerHTML = `
+                        <div class="group-card">
+                            ${hwState.appsList.map(a => `
+                                <div class="row-item" onclick="openAppFromSettings('${a.id}')">
+                                    <span>${a.name}</span>
+                                    <span class="chev">›</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                } else {
+                    body.innerHTML = `
+                        <div class="group-card">
+                            <div class="diag-box">
+                                <span class="status-err">${hwState.appsError}</span>
                             </div>
-                        `).join('')}
-                    </div>
-                `;
+                        </div>
+                    `;
+                }
             }
         }
 
         function closeSubpage() {
+            currentSubpageId = null;
             document.getElementById('subpage-view').classList.remove('active');
             document.getElementById('main-view').style.display = 'block';
             renderMainList();
@@ -829,18 +1344,34 @@
 
         function openAppFromSettings(appId) {
             try {
-                parent.Kernel?.openApp?.(appId);
+                if (parent && parent.Kernel && typeof parent.Kernel.openApp === 'function') {
+                    parent.Kernel.openApp(appId);
+                }
             } catch {}
         }
 
         function goHome() {
             try {
-                parent.Kernel?.goHome?.();
+                if (parent && parent.Kernel && typeof parent.Kernel.goHome === 'function') {
+                    parent.Kernel.goHome();
+                }
             } catch {}
         }
 
+        window.addEventListener('online', () => {
+            probeConnection();
+            refreshCurrentView();
+        });
+
+        window.addEventListener('offline', () => {
+            probeConnection();
+            refreshCurrentView();
+        });
+
         applyThemeToSystem();
-        renderMainList();
+        probeBattery().finally(() => {
+            if (!currentSubpageId) renderMainList();
+        });
     </script>
 </body>
 </html>
