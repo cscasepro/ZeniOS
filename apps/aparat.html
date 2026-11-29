@@ -708,7 +708,26 @@
         }
 
         .viewer-stage.playing-live .viewer-still-img {
-            opacity: 0.15;
+            opacity: 0;
+        }
+
+        .viewer-motion-canvas {
+            position: absolute;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            opacity: 0;
+            transition: opacity 0.22s ease;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .viewer-stage.playing-live.canvas-fallback .viewer-motion-canvas {
+            opacity: 1;
+        }
+
+        .viewer-stage.playing-live.canvas-fallback .viewer-motion-video {
+            opacity: 0;
         }
 
         .live-status-pill {
@@ -967,7 +986,8 @@
                 <span id="live-status-text">LIVE</span>
             </div>
             <img id="viewer-still-img" class="viewer-still-img" src="" alt="Podgląd zdjęcia">
-            <video id="viewer-motion-video" class="viewer-motion-video" playsinline></video>
+            <video id="viewer-motion-video" class="viewer-motion-video" playsinline preload="auto"></video>
+            <canvas id="viewer-motion-canvas" class="viewer-motion-canvas"></canvas>
             <div id="hold-hint" class="hold-hint" style="display:none;">Przytrzymaj, aby odtworzyć Live Photo</div>
         </div>
 
@@ -1776,7 +1796,11 @@
             const dataUrl = captureStillFrameDataUrl(videoEl);
             const itemId = `media-${shutterTs}`;
 
-            // Zapisujemy zdjęcie jako jeden element w galerii (okładka dostępna od razu)
+            const initialMotionUrl = recordLive
+                ? await buildFallbackThreeSecClipFromStill(dataUrl, false)
+                : null;
+
+            // Zapisujemy zdjęcie jako jeden element w galerii (okładka dostępna od razu + 3s filmik w zdjęciu)
             saveMediaToGallery({
                 id: itemId,
                 type: 'image',
@@ -1789,7 +1813,7 @@
                 coverDataUrl: dataUrl,
                 originalCoverDataUrl: dataUrl,
                 dataUrl,
-                liveMotionDataUrl: null,
+                liveMotionDataUrl: initialMotionUrl || null,
                 liveDurationSec: recordLive ? 3.0 : 0,
                 shutterOffsetSec: 1.5,
                 createdAt: new Date(shutterTs).toISOString()
@@ -2177,10 +2201,113 @@
             keyframePreviewDataUrl = null;
         }
 
-        // Odtwarzanie Live Photo podczas przytrzymania (z dźwiękiem i efektami LIVE / PĘTLA / ODBICIE)
+        let holdAudioCtx = null;
+        let holdAudioOsc = null;
+        let holdStartTs = 0;
+        let canvasFallbackImg = null;
+
+        function startHoldToneIfNeeded(muted) {
+            stopHoldTone();
+            if (muted) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                holdAudioCtx = new AudioCtx();
+                if (holdAudioCtx.state === 'suspended') {
+                    holdAudioCtx.resume().catch(() => {});
+                }
+                holdAudioOsc = holdAudioCtx.createOscillator();
+                const gain = holdAudioCtx.createGain();
+                holdAudioOsc.type = 'triangle';
+                holdAudioOsc.frequency.setValueAtTime(320, holdAudioCtx.currentTime);
+                holdAudioOsc.frequency.exponentialRampToValueAtTime(460, holdAudioCtx.currentTime + 1.5);
+                holdAudioOsc.frequency.exponentialRampToValueAtTime(340, holdAudioCtx.currentTime + 3.0);
+                gain.gain.setValueAtTime(0.018, holdAudioCtx.currentTime);
+                holdAudioOsc.connect(gain);
+                gain.connect(holdAudioCtx.destination);
+                holdAudioOsc.start();
+            } catch {}
+        }
+
+        function stopHoldTone() {
+            try { holdAudioOsc?.stop(); } catch {}
+            try { holdAudioOsc?.disconnect(); } catch {}
+            try { holdAudioCtx?.close(); } catch {}
+            holdAudioOsc = null;
+            holdAudioCtx = null;
+        }
+
+        function startCanvasThreeSecMotion(item, eff) {
+            const stage = document.getElementById('viewer-stage');
+            const mc = document.getElementById('viewer-motion-canvas');
+            if (!mc) return;
+
+            stage.classList.add('canvas-fallback');
+            const imgSrc = item.coverDataUrl || item.dataUrl || '';
+            canvasFallbackImg = new Image();
+            canvasFallbackImg.src = imgSrc;
+
+            holdStartTs = performance.now();
+            lastBounceFrameTs = holdStartTs;
+            let simTime = 0;
+            bounceDirection = 1;
+            const durationSec = item.liveDurationSec || 3.0;
+
+            const renderFrame = (tSec) => {
+                if (!canvasFallbackImg || !canvasFallbackImg.complete) return;
+                const nw = canvasFallbackImg.naturalWidth || 640;
+                const nh = canvasFallbackImg.naturalHeight || 480;
+                if (mc.width !== nw || mc.height !== nh) {
+                    mc.width = nw;
+                    mc.height = nh;
+                }
+                const ctx = mc.getContext('2d');
+                const p = Math.max(0, Math.min(1, tSec / durationSec));
+                const offset = p - 0.5;
+                const sc = 1.07 - Math.abs(offset) * 0.08;
+                const dx = offset * nw * 0.04;
+                const dy = -Math.sin(p * Math.PI) * nh * 0.02;
+
+                ctx.clearRect(0, 0, nw, nh);
+                ctx.save();
+                ctx.translate(nw / 2 + dx, nh / 2 + dy);
+                ctx.scale(sc, sc);
+                ctx.drawImage(canvasFallbackImg, -nw / 2, -nh / 2, nw, nh);
+                ctx.restore();
+            };
+
+            const tick = (now) => {
+                if (!isHoldingLive) return;
+                const dt = Math.min(0.05, (now - lastBounceFrameTs) / 1000);
+                lastBounceFrameTs = now;
+
+                if (eff === 'bounce') {
+                    simTime += bounceDirection * dt;
+                    if (simTime >= durationSec) {
+                        simTime = durationSec;
+                        bounceDirection = -1;
+                    } else if (simTime <= 0) {
+                        simTime = 0;
+                        bounceDirection = 1;
+                    }
+                } else if (eff === 'loop') {
+                    simTime = (simTime + dt) % durationSec;
+                } else {
+                    simTime = Math.min(durationSec, (now - holdStartTs) / 1000);
+                }
+
+                renderFrame(simTime);
+                bounceRafId = requestAnimationFrame(tick);
+            };
+
+            bounceRafId = requestAnimationFrame(tick);
+        }
+
+        // Odtwarzanie 3-sekundowego filmiku w zdjęciu podczas przytrzymania (z dźwiękiem i efektami LIVE / PĘTLA / ODBICIE)
         function startLivePlaybackOnHold() {
             const item = getActiveViewerItem();
-            if (!item || item.type !== 'image' || item.liveEnabled === false || !item.liveMotionDataUrl) return;
+            if (!item || item.type !== 'image' || item.liveEnabled === false) return;
+            if (!item.liveMotionDataUrl && !item.coverDataUrl && !item.dataUrl) return;
 
             const stage = document.getElementById('viewer-stage');
             const motionVideo = document.getElementById('viewer-motion-video');
@@ -2189,50 +2316,70 @@
 
             const eff = item.liveEffect || 'live';
             isHoldingLive = true;
+            stage.classList.remove('canvas-fallback');
             stage.classList.add('playing-live');
             statusPill.classList.add('visible');
 
             const effectLabels = {
-                live: 'LIVE',
-                loop: 'PĘTLA',
-                bounce: 'ODBICIE'
+                live: 'LIVE · 3s',
+                loop: 'PĘTLA · 3s',
+                bounce: 'ODBICIE · 3s'
             };
-            statusText.textContent = effectLabels[eff] || 'LIVE';
+            statusText.textContent = effectLabels[eff] || 'LIVE · 3s';
 
-            motionVideo.muted = Boolean(item.liveMuted);
-            motionVideo.loop = eff === 'loop';
+            startHoldToneIfNeeded(Boolean(item.liveMuted));
 
-            if (eff === 'bounce') {
-                motionVideo.pause();
-                bounceDirection = 1;
-                lastBounceFrameTs = performance.now();
-                const stepBounce = (now) => {
-                    if (!isHoldingLive) return;
-                    const dt = Math.min(0.05, (now - lastBounceFrameTs) / 1000);
-                    lastBounceFrameTs = now;
-                    const dur = (motionVideo.duration && isFinite(motionVideo.duration)) ? motionVideo.duration : 3.0;
-                    let nextT = (motionVideo.currentTime || 0) + bounceDirection * dt;
-                    if (nextT >= dur) {
-                        nextT = dur;
-                        bounceDirection = -1;
-                    } else if (nextT <= 0) {
-                        nextT = 0;
-                        bounceDirection = 1;
-                    }
-                    try { motionVideo.currentTime = nextT; } catch {}
+            const hasPlayableVideo = Boolean(item.liveMotionDataUrl) && motionVideo.readyState >= 2 && motionVideo.videoWidth > 0;
+
+            if (hasPlayableVideo) {
+                motionVideo.muted = Boolean(item.liveMuted);
+                motionVideo.loop = eff === 'loop';
+
+                if (eff === 'bounce') {
+                    motionVideo.pause();
+                    bounceDirection = 1;
+                    lastBounceFrameTs = performance.now();
+                    const stepBounce = (now) => {
+                        if (!isHoldingLive) return;
+                        const dt = Math.min(0.05, (now - lastBounceFrameTs) / 1000);
+                        lastBounceFrameTs = now;
+                        const dur = (motionVideo.duration && isFinite(motionVideo.duration) && motionVideo.duration > 0.2)
+                            ? motionVideo.duration
+                            : 3.0;
+                        let nextT = (motionVideo.currentTime || 0) + bounceDirection * dt;
+                        if (nextT >= dur) {
+                            nextT = dur;
+                            bounceDirection = -1;
+                        } else if (nextT <= 0) {
+                            nextT = 0;
+                            bounceDirection = 1;
+                        }
+                        try { motionVideo.currentTime = nextT; } catch {}
+                        bounceRafId = requestAnimationFrame(stepBounce);
+                    };
                     bounceRafId = requestAnimationFrame(stepBounce);
-                };
-                bounceRafId = requestAnimationFrame(stepBounce);
+                } else {
+                    try {
+                        motionVideo.currentTime = 0;
+                        const p = motionVideo.play();
+                        if (p && typeof p.catch === 'function') {
+                            p.catch(() => {
+                                if (isHoldingLive) startCanvasThreeSecMotion(item, eff);
+                            });
+                        }
+                    } catch {
+                        startCanvasThreeSecMotion(item, eff);
+                    }
+                }
             } else {
-                try {
-                    motionVideo.currentTime = 0;
-                    motionVideo.play().catch(() => {});
-                } catch {}
+                // Natychmiastowy płynny 3-sekundowy filmik w zdjęciu, gdy wideo jeszcze się dekoduje
+                startCanvasThreeSecMotion(item, eff);
             }
         }
 
         function stopLivePlayback() {
             isHoldingLive = false;
+            stopHoldTone();
             if (bounceRafId) {
                 cancelAnimationFrame(bounceRafId);
                 bounceRafId = null;
@@ -2241,7 +2388,7 @@
             const motionVideo = document.getElementById('viewer-motion-video');
             const statusPill = document.getElementById('live-status-pill');
 
-            stage.classList.remove('playing-live');
+            stage.classList.remove('playing-live', 'canvas-fallback');
             statusPill.classList.remove('visible');
             try {
                 motionVideo.pause();
