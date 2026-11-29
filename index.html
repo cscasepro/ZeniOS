@@ -56,6 +56,10 @@
             letter-spacing: -0.2px;
         }
 
+        .zen-battery-readout.hidden-pct {
+            display: none;
+        }
+
         #wallpaper-picker-modal {
             display: none;
             position: fixed;
@@ -167,7 +171,7 @@
             </div>
             <div class="status-right zen-status-right">
                 <span id="zen-status-icons" class="zen-status-icons" aria-label="Stan sieci i baterii"></span>
-                <span class="zen-battery-readout" title="Bateria">
+                <span id="zen-battery-readout" class="zen-battery-readout" title="Bateria">
                     <span id="battery-pct">100%</span>
                 </span>
             </div>
@@ -253,7 +257,25 @@
         (function initZenOSStatusIcons() {
             const container = document.getElementById('zen-status-icons');
             const pctLabel = document.getElementById('battery-pct');
+            const readoutBox = document.getElementById('zen-battery-readout');
             if (!container) return;
+
+            let showBatteryPct = true;
+
+            function getBatteryColor(pct, charging, saverOn) {
+                if (charging) return '#4ade80';
+                if (saverOn) return '#ff9f0a';
+                if (typeof pct === 'number' && pct <= 20) return '#ef4444';
+                return '#ffffff';
+            }
+
+            function isSaverEnabled() {
+                if (document.body.classList.contains('battery-saver-mode')) return true;
+                if (typeof BatterySaver !== 'undefined' && typeof BatterySaver.isEnabled === 'function') {
+                    try { return Boolean(BatterySaver.isEnabled()); } catch {}
+                }
+                return false;
+            }
 
             function signalSvg(bars, dim) {
                 const specs = [
@@ -282,10 +304,10 @@
                 `;
             }
 
-            function batterySvg(levelPct, isDarkBg) {
+            function batterySvg(levelPct, charging, saverOn) {
                 const uid = 'zenBatClip_' + Math.random().toString(36).slice(2, 8);
                 const pct = typeof levelPct === 'number' ? Math.max(0, Math.min(100, levelPct)) : 0;
-                const trackOpacity = isDarkBg ? '0.42' : '0.22';
+                const fillColor = getBatteryColor(levelPct, charging, saverOn);
                 const fillWidth = (pct / 100) * 24;
 
                 return `
@@ -296,10 +318,10 @@
                             </clipPath>
                         </defs>
                         <g clip-path="url(#${uid})">
-                            <rect x="1.5" y="1.5" width="24" height="13" fill="currentColor" opacity="${trackOpacity}"/>
-                            <rect x="1.5" y="1.5" width="${fillWidth.toFixed(2)}" height="13" fill="currentColor"/>
+                            <rect x="1.5" y="1.5" width="24" height="13" fill="currentColor" opacity="0.32"/>
+                            <rect x="1.5" y="1.5" width="${fillWidth.toFixed(2)}" height="13" fill="${fillColor}"/>
                         </g>
-                        <path d="M27.2 5.4v5.2a2.1 2.1 0 0 0 0-5.2z" fill="currentColor" opacity="${trackOpacity}"/>
+                        <path d="M27.2 5.4v5.2a2.1 2.1 0 0 0 0-5.2z" fill="currentColor" opacity="0.32"/>
                     </svg>
                 `;
             }
@@ -315,31 +337,52 @@
                 }
 
                 let level = null;
+                let charging = false;
+
                 if (typeof DeviceTelemetry !== 'undefined' && typeof DeviceTelemetry.getSnapshot === 'function') {
                     const snap = DeviceTelemetry.getSnapshot();
                     if (snap && typeof snap.level === 'number') {
                         level = snap.level;
+                        charging = Boolean(snap.charging);
                     }
                 }
                 if (level === null && typeof navigator.getBattery === 'function') {
                     try {
                         const bat = await navigator.getBattery();
                         level = Math.round((bat.level ?? 0) * 100);
+                        charging = Boolean(bat.charging);
                     } catch {
                         level = null;
                     }
                 }
 
-                const isDarkBg = !document.body.classList.contains('light') && !document.body.classList.contains('theme-light');
+                const saverOn = isSaverEnabled();
                 container.innerHTML =
                     signalSvg(bars, online === false) +
                     wifiSvg(online) +
-                    batterySvg(level ?? 0, isDarkBg);
+                    batterySvg(level ?? 0, charging, saverOn);
 
+                if (readoutBox) {
+                    readoutBox.classList.toggle('hidden-pct', !showBatteryPct);
+                }
                 if (pctLabel) {
                     pctLabel.textContent = typeof level === 'number' ? `${level}%` : 'Brak';
                 }
             }
+
+            window.addEventListener('message', (e) => {
+                const data = e.data;
+                if (!data || data.type !== 'SETTINGS_SYNC' || !data.settings) return;
+                if (typeof data.settings.showBatteryPct === 'boolean') {
+                    showBatteryPct = data.settings.showBatteryPct;
+                }
+                const veil = document.getElementById('brightness-veil');
+                if (veil && typeof data.settings.brightness === 'number') {
+                    const b = Math.max(15, Math.min(100, data.settings.brightness));
+                    veil.style.opacity = String(((100 - b) / 100) * 0.72);
+                }
+                sync();
+            });
 
             sync();
             window.addEventListener('online', sync);
@@ -347,7 +390,11 @@
             if (typeof DeviceTelemetry !== 'undefined' && typeof DeviceTelemetry.onChange === 'function') {
                 DeviceTelemetry.onChange(sync);
             }
-            setInterval(sync, 2000);
+            new MutationObserver(sync).observe(document.body, {
+                attributes: true,
+                attributeFilter: ['class']
+            });
+            setInterval(sync, 1500);
         })();
 
         (function initZenOSWallpaperControls() {
@@ -558,6 +605,6 @@
     </script>
 </body>
 </html>
-```[cite: 5, 10, 11, 12]
+```[cite: 5, 10, 11, 16]
 
-*Weryfikacja:* Po otwarciu pliku w przeglądarce lub środowisku ZenOS na górze po prawej stronie widoczne są słupki zasięgu, ikona Wi-Fi oraz pozioma bateria z procentem (lub napisem `Brak`, gdy nie można odczytać poziomu baterii)[cite: 5, 10, 11, 12].
+*Weryfikacja:* Zapisz powyższy kod jako `index (7).html` i uruchom w przeglądarce — pasek statusu na górze pokaże ikony zasięgu, Wi-Fi oraz baterii z wypełnieniem odpowiadającym procentowi i kolorem zależnym od ładowania, oszczędzania energii lub niskiego poziomu[cite: 5, 10, 11, 16].
