@@ -10,14 +10,16 @@
             --surface: rgba(24, 25, 30, 0.88);
             --surface-2: rgba(42, 44, 52, 0.95);
             --glass: rgba(28, 30, 38, 0.72);
+            --glass-elevated: rgba(22, 24, 30, 0.88);
             --border: rgba(255, 255, 255, 0.16);
             --text: #ffffff;
             --muted: #8e8e93;
             --sep: rgba(255, 255, 255, 0.12);
             --accent: #0a84ff;
+            --live-accent: #ffd60a;
             --danger: #ff453a;
             --cols: 3;
-            --motion: 0.2s;
+            --motion: 0.22s;
         }
 
         body.theme-light {
@@ -25,6 +27,7 @@
             --surface: rgba(244, 244, 248, 0.92);
             --surface-2: rgba(229, 229, 236, 0.96);
             --glass: rgba(255, 255, 255, 0.78);
+            --glass-elevated: rgba(248, 248, 252, 0.92);
             --border: rgba(0, 0, 0, 0.1);
             --text: #000000;
             --muted: #6e6e73;
@@ -59,8 +62,8 @@
 
         .glass-pill {
             background: var(--glass);
-            backdrop-filter: blur(18px) saturate(170%);
-            -webkit-backdrop-filter: blur(18px) saturate(170%);
+            backdrop-filter: blur(20px) saturate(175%);
+            -webkit-backdrop-filter: blur(20px) saturate(175%);
             border: 1px solid var(--border);
             color: var(--text);
             border-radius: 999px;
@@ -68,7 +71,10 @@
             font-size: 13px;
             font-weight: 600;
             cursor: pointer;
-            transition: transform var(--motion) ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform var(--motion) ease, background var(--motion) ease, border-color var(--motion) ease, color var(--motion) ease;
         }
 
         .glass-pill:active {
@@ -79,6 +85,19 @@
             background: var(--accent);
             border-color: var(--accent);
             color: #ffffff;
+        }
+
+        .glass-pill.live-active {
+            border-color: var(--live-accent);
+            color: var(--live-accent);
+            background: rgba(255, 214, 10, 0.14);
+        }
+
+        .live-rings-svg {
+            width: 14px;
+            height: 14px;
+            display: inline-block;
+            flex-shrink: 0;
         }
 
         .topbar {
@@ -167,10 +186,37 @@
             display: block;
         }
 
+        /* Widoczne oznaczenie LIVE w prawym górnym rogu miniatury Live Photo */
+        .live-corner-badge {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            z-index: 3;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 3px 6px;
+            border-radius: 999px;
+            background: rgba(18, 20, 26, 0.68);
+            backdrop-filter: blur(14px) saturate(165%);
+            -webkit-backdrop-filter: blur(14px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 0.45px;
+            pointer-events: none;
+        }
+
+        body.selecting .live-corner-badge {
+            right: 34px;
+        }
+
         .tile-badge {
             position: absolute;
             right: 5px;
             bottom: 5px;
+            z-index: 3;
             font-size: 11px;
             background: rgba(0, 0, 0, 0.55);
             color: #ffffff;
@@ -183,6 +229,7 @@
             position: absolute;
             top: 6px;
             right: 6px;
+            z-index: 4;
             width: 22px;
             height: 22px;
             border-radius: 50%;
@@ -300,7 +347,7 @@
             border-radius: 14px;
         }
 
-        /* Pełnoekranowy podgląd zdjęcia/wideo i edytor */
+        /* Pełnoekranowy podgląd zdjęcia/wideo i Live Photo */
         .viewer-modal {
             display: none;
             position: fixed;
@@ -317,12 +364,68 @@
         }
 
         .viewer-top {
+            position: relative;
+            z-index: 86;
             padding: 44px 14px 10px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            background: rgba(0, 0, 0, 0.55);
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.68), transparent);
+        }
+
+        .live-dropdown-menu {
+            display: none;
+            position: fixed;
+            top: 88px;
+            right: 14px;
+            z-index: 98;
+            min-width: 204px;
+            background: rgba(24, 26, 32, 0.9);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 18px;
+            padding: 6px;
+            flex-direction: column;
+            gap: 2px;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+        }
+
+        .live-dropdown-menu.open {
+            display: flex;
+            animation: menuPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @keyframes menuPop {
+            from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .live-menu-item {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            border-radius: 12px;
+            padding: 9px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .live-menu-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .live-menu-item.active {
+            color: var(--live-accent);
+            background: rgba(255, 214, 10, 0.12);
         }
 
         .viewer-stage {
@@ -335,12 +438,91 @@
             touch-action: pan-y pinch-zoom;
         }
 
-        .viewer-stage img,
-        .viewer-stage video {
+        .viewer-stage.live-interactive {
+            touch-action: none;
+        }
+
+        #viewer-img,
+        #viewer-video,
+        #viewer-live-video {
             max-width: 100%;
             max-height: 100%;
             object-fit: contain;
-            transition: transform var(--motion) ease, filter var(--motion) ease;
+        }
+
+        #viewer-img {
+            position: relative;
+            z-index: 2;
+            opacity: 1;
+            transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform var(--motion) ease, filter var(--motion) ease;
+        }
+
+        #viewer-live-video {
+            position: absolute;
+            z-index: 3;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform var(--motion) ease, filter var(--motion) ease;
+        }
+
+        .viewer-stage.playing-live #viewer-live-video {
+            opacity: 1;
+        }
+
+        .viewer-stage.playing-live #viewer-img {
+            opacity: 0.12;
+        }
+
+        .live-playing-badge {
+            display: none;
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 8;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(22, 24, 30, 0.78);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--live-accent);
+            font-size: 11.5px;
+            font-weight: 700;
+            pointer-events: none;
+        }
+
+        .live-playing-badge.visible {
+            display: inline-flex;
+        }
+
+        .viewer-meta-strip {
+            padding: 6px 16px 8px;
+            background: rgba(10, 11, 14, 0.82);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px 12px;
+            font-size: 11.5px;
+            color: rgba(255, 255, 255, 0.76);
+        }
+
+        .meta-tag-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(255, 214, 10, 0.15);
+            color: var(--live-accent);
+            font-weight: 700;
+            font-size: 10.5px;
         }
 
         .viewer-bottom {
@@ -348,7 +530,7 @@
             display: flex;
             justify-content: space-around;
             align-items: center;
-            background: rgba(0, 0, 0, 0.65);
+            background: rgba(0, 0, 0, 0.72);
         }
 
         .v-act-btn {
@@ -526,13 +708,46 @@
                 <div id="viewer-title" style="font-size:13.5px;font-weight:700;"></div>
                 <div id="viewer-date" style="font-size:11px;color:rgba(255,255,255,0.72);"></div>
             </div>
-            <button class="glass-pill" onclick="toggleEditorPanel()">Edytuj</button>
+            <div style="display:flex;gap:6px;align-items:center;">
+                <button id="btn-viewer-live" class="glass-pill" style="display:none;" onclick="toggleLiveDropdown(event)" title="Opcje Live Photo">
+                    <span id="viewer-live-icon" aria-hidden="true"></span>
+                    <span>LIVE</span>
+                </button>
+                <button class="glass-pill" onclick="toggleEditorPanel()">Edytuj</button>
+            </div>
+        </div>
+
+        <!-- Menu rozwijane Live Photo w prawym górnym rogu -->
+        <div id="live-dropdown-menu" class="live-dropdown-menu" role="menu">
+            <button class="live-menu-item" data-live-opt="live" onclick="selectLiveEffect('live')">
+                <span>Live</span>
+                <span class="chk">✓</span>
+            </button>
+            <button class="live-menu-item" data-live-opt="loop" onclick="selectLiveEffect('loop')">
+                <span>Pętla</span>
+                <span class="chk">✓</span>
+            </button>
+            <button class="live-menu-item" data-live-opt="bounce" onclick="selectLiveEffect('bounce')">
+                <span>Odbicie</span>
+                <span class="chk">✓</span>
+            </button>
+            <button class="live-menu-item" data-live-opt="off" onclick="selectLiveEffect('off')">
+                <span>Wyłącz Live</span>
+                <span class="chk">✓</span>
+            </button>
         </div>
 
         <div id="viewer-stage" class="viewer-stage">
+            <div id="live-playing-badge" class="live-playing-badge">
+                <span id="playing-live-icon" aria-hidden="true"></span>
+                <span id="live-playing-label">LIVE</span>
+            </div>
             <img id="viewer-img" src="" alt="" style="display:none;">
+            <video id="viewer-live-video" playsinline style="display:none;"></video>
             <video id="viewer-video" src="" controls playsinline style="display:none;"></video>
         </div>
+
+        <div id="viewer-meta-strip" class="viewer-meta-strip"></div>
 
         <div id="editor-panel" class="editor-panel">
             <div class="toolbar-row" style="margin-bottom:2px;">
@@ -604,7 +819,7 @@
         let mediaFilter = 'all'; // 'all' | 'image' | 'video'
         let sortDesc = true;
         let gridCols = 3;
-        let renderLimit = 48; // wirtualizacja / limit partii dla 2 GB RAM
+        let renderLimit = 48;
 
         let selectMode = false;
         let selectedIds = new Set();
@@ -615,6 +830,22 @@
         let editState = { rot: 0, crop: 'none', preset: 'none', bright: 100, contrast: 100, sat: 100 };
         let undoStack = [];
         let redoStack = [];
+
+        // Stan odtwarzania Live Photo po przytrzymaniu
+        let isHoldingLive = false;
+        let bounceDir = 1;
+        let bounceRaf = null;
+        let lastBounceTs = 0;
+
+        function createLiveRingsSvg() {
+            return `
+                <svg class="live-rings-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.2" stroke-width="1.45" stroke-dasharray="2.6 2.2"/>
+                    <circle cx="12" cy="12" r="5.5" stroke-width="1.55"/>
+                    <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+                </svg>
+            `;
+        }
 
         function syncTheme() {
             try {
@@ -648,7 +879,6 @@
                 if (rawMeta) meta = { ...meta, ...JSON.parse(rawMeta) };
             } catch {}
 
-            // Migracja ewentualnych pozycji zapisanych przez Aparat w localStorage
             let legacyList = [];
             try {
                 const rawLeg = localStorage.getItem(LEGACY_KEY);
@@ -690,11 +920,24 @@
 
         function normalizeItem(raw) {
             const nameLower = String(raw.name || '').toLowerCase();
+            const isVideo = raw.type === 'video';
+            const hasMotion = Boolean(raw.liveMotionDataUrl || raw.motionDataUrl);
+            const isLivePhoto = !isVideo && Boolean(raw.isLivePhoto || raw.livePhoto || hasMotion);
+            const liveEnabled = raw.liveEnabled !== undefined ? Boolean(raw.liveEnabled) : isLivePhoto;
+
             return {
                 id: raw.id || `m-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-                name: raw.name || (raw.type === 'video' ? 'Nagranie wideo' : 'Zdjęcie'),
-                type: raw.type === 'video' ? 'video' : 'image',
-                dataUrl: raw.dataUrl || '',
+                name: raw.name || (isVideo ? 'Nagranie wideo' : (isLivePhoto ? 'Live Photo' : 'Zdjęcie')),
+                type: isVideo ? 'video' : 'image',
+                dataUrl: raw.coverDataUrl || raw.dataUrl || '',
+                liveMotionDataUrl: raw.liveMotionDataUrl || raw.motionDataUrl || '',
+                isLivePhoto,
+                liveEnabled,
+                liveEffect: raw.liveEffect || 'live', // 'live' | 'loop' | 'bounce'
+                liveMuted: Boolean(raw.liveMuted),
+                width: Number(raw.width || 0),
+                height: Number(raw.height || 0),
+                location: raw.location || raw.placeName || '',
                 size: Number(raw.size || 0),
                 createdAt: raw.createdAt || new Date().toISOString(),
                 favorite: Boolean(raw.favorite),
@@ -747,11 +990,23 @@
                 const isVid = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
                 const reader = new FileReader();
                 reader.onload = async () => {
+                    const dataUrl = String(reader.result || '');
+                    let w = 0, h = 0;
+                    if (!isVid && dataUrl) {
+                        const probe = new Image();
+                        await new Promise((res) => {
+                            probe.onload = () => { w = probe.naturalWidth; h = probe.naturalHeight; res(); };
+                            probe.onerror = () => res();
+                            probe.src = dataUrl;
+                        });
+                    }
                     const newItem = normalizeItem({
                         id: `imp-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 5)}`,
                         name: file.name,
                         type: isVid ? 'video' : 'image',
-                        dataUrl: String(reader.result || ''),
+                        dataUrl,
+                        width: w,
+                        height: h,
                         size: file.size,
                         createdAt: file.lastModified ? new Date(file.lastModified).toISOString() : new Date().toISOString()
                     });
@@ -763,6 +1018,10 @@
             ev.target.value = '';
         }
 
+        function isLivePhotoItem(it) {
+            return it && it.type === 'image' && Boolean(it.isLivePhoto) && it.liveEnabled !== false;
+        }
+
         function getActiveLibraryItems() {
             const q = (document.getElementById('search-box')?.value || '').trim().toLowerCase();
             return items
@@ -770,7 +1029,8 @@
                 .filter(it => mediaFilter === 'all' || it.type === mediaFilter)
                 .filter(it => {
                     if (!q) return true;
-                    return `${it.name} ${it.createdAt} ${it.type}`.toLowerCase().includes(q);
+                    const liveTag = isLivePhotoItem(it) ? 'live' : '';
+                    return `${it.name} ${it.createdAt} ${it.type} ${liveTag}`.toLowerCase().includes(q);
                 })
                 .sort((a, b) => {
                     const ta = new Date(a.createdAt).getTime();
@@ -795,15 +1055,27 @@
 
         function buildTileHtml(it) {
             const isSel = selectedIds.has(it.id);
-            const badge = it.type === 'video' ? `<span class="tile-badge">▶</span>` : (it.favorite ? `<span class="tile-badge">♥</span>` : '');
+            const showLiveBadge = isLivePhotoItem(it);
+            const liveCornerHtml = showLiveBadge
+                ? `<span class="live-corner-badge" aria-label="Live Photo">${createLiveRingsSvg()}<span>LIVE</span></span>`
+                : '';
+
+            let bottomBadge = '';
+            if (it.type === 'video') {
+                bottomBadge = `<span class="tile-badge">▶</span>`;
+            } else if (it.favorite && !showLiveBadge) {
+                bottomBadge = `<span class="tile-badge">♥</span>`;
+            }
+
             const mediaEl = it.type === 'video'
                 ? `<video data-src="${it.dataUrl}" preload="metadata" muted playsinline></video>`
                 : `<img data-src="${it.dataUrl}" alt="${it.name}" loading="lazy">`;
 
             return `
                 <div class="photo-tile ${isSel ? 'selected' : ''}" onclick="onTileClick('${it.id}')">
+                    ${liveCornerHtml}
                     ${mediaEl}
-                    ${badge}
+                    ${bottomBadge}
                     <div class="select-mark">${isSel ? '✓' : ''}</div>
                 </div>
             `;
@@ -1038,7 +1310,7 @@
             attachLazyMedia(grid);
         }
 
-        /* WSPOMNIENIA (grupowanie po miesiącu i roku) */
+        /* WSPOMNIENIA */
         function renderMemories() {
             const active = items.filter(x => !meta.deletedIds.includes(x.id) && !meta.hiddenIds.includes(x.id));
             const groups = new Map();
@@ -1081,19 +1353,29 @@
             if (grp && grp.items.length) openViewer(grp.items, 0);
         }
 
-        /* PODGLĄD I EDYTOR */
+        /* PODGLĄD, LIVE PHOTO I EDYTOR */
         let viewerPlaylist = [];
+
+        function initStaticLiveIcons() {
+            const vIcon = document.getElementById('viewer-live-icon');
+            const pIcon = document.getElementById('playing-live-icon');
+            if (vIcon) vIcon.innerHTML = createLiveRingsSvg();
+            if (pIcon) pIcon.innerHTML = createLiveRingsSvg();
+        }
 
         function openViewer(playlist, idx) {
             viewerPlaylist = playlist;
             viewerIndex = idx;
             viewerZoom = 1;
             resetEditorState();
+            closeLiveDropdown();
             document.getElementById('viewer-modal').classList.add('open');
             renderViewerItem();
         }
 
         function closeViewer() {
+            stopLiveHoldPlayback();
+            closeLiveDropdown();
             document.getElementById('viewer-modal').classList.remove('open');
             document.getElementById('info-sheet').classList.remove('open');
             document.getElementById('editor-panel').classList.remove('open');
@@ -1101,38 +1383,215 @@
             vid.pause();
         }
 
+        function getResolutionText(it) {
+            if (it.width && it.height) return `${it.width}×${it.height}`;
+            const img = document.getElementById('viewer-img');
+            if (it.type === 'image' && img.naturalWidth && img.naturalHeight) {
+                return `${img.naturalWidth}×${img.naturalHeight}`;
+            }
+            return it.type === 'video' ? 'Wideo HD' : 'Zdjęcie';
+        }
+
+        function renderMetaStrip(it) {
+            const strip = document.getElementById('viewer-meta-strip');
+            if (!strip || !it) return;
+            const dt = new Date(it.createdAt).toLocaleString('pl-PL', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            const resText = getResolutionText(it);
+            const liveActive = isLivePhotoItem(it);
+            const locText = it.location ? `<span>📍 ${it.location}</span>` : '';
+            const liveTag = liveActive
+                ? `<span class="meta-tag-live">${createLiveRingsSvg()}<span>LIVE</span></span>`
+                : '';
+
+            strip.innerHTML = `
+                <span>${dt}</span>
+                ${liveTag}
+                <span>${resText}</span>
+                ${locText}
+            `;
+        }
+
+        function renderLiveDropdownState(it) {
+            const menu = document.getElementById('live-dropdown-menu');
+            const activeEff = it.liveEnabled === false ? 'off' : (it.liveEffect || 'live');
+            menu.querySelectorAll('.live-menu-item').forEach(btn => {
+                const opt = btn.getAttribute('data-live-opt');
+                btn.classList.toggle('active', opt === activeEff);
+            });
+        }
+
         function renderViewerItem() {
             const it = viewerPlaylist[viewerIndex];
             if (!it) return closeViewer();
 
+            stopLiveHoldPlayback();
             document.getElementById('viewer-title').textContent = it.name;
             document.getElementById('viewer-date').textContent = new Date(it.createdAt).toLocaleString('pl-PL');
             document.getElementById('btn-viewer-fav').textContent = it.favorite ? '♥' : '☆';
 
             const img = document.getElementById('viewer-img');
             const vid = document.getElementById('viewer-video');
+            const liveVid = document.getElementById('viewer-live-video');
+            const liveBtn = document.getElementById('btn-viewer-live');
+            const stage = document.getElementById('viewer-stage');
+
+            const hasLiveCapability = it.type === 'image' && Boolean(it.isLivePhoto || it.liveMotionDataUrl);
+            const liveActive = isLivePhotoItem(it) && Boolean(it.liveMotionDataUrl);
+
+            liveBtn.style.display = hasLiveCapability ? 'inline-flex' : 'none';
+            liveBtn.classList.toggle('live-active', liveActive);
+            stage.classList.toggle('live-interactive', liveActive);
+            renderLiveDropdownState(it);
+
             if (it.type === 'video') {
                 img.style.display = 'none';
+                liveVid.style.display = 'none';
                 vid.style.display = 'block';
                 vid.src = it.dataUrl;
             } else {
                 vid.pause();
                 vid.style.display = 'none';
                 img.style.display = 'block';
+                img.onload = () => renderMetaStrip(it);
                 img.src = it.dataUrl;
+
+                if (liveActive) {
+                    liveVid.style.display = 'block';
+                    liveVid.src = it.liveMotionDataUrl;
+                    liveVid.muted = Boolean(it.liveMuted);
+                    liveVid.load();
+                } else {
+                    liveVid.removeAttribute('src');
+                    liveVid.style.display = 'none';
+                }
             }
+
+            renderMetaStrip(it);
             applyViewerTransform();
+        }
+
+        function toggleLiveDropdown(ev) {
+            if (ev) ev.stopPropagation();
+            const menu = document.getElementById('live-dropdown-menu');
+            menu.classList.toggle('open');
+        }
+
+        function closeLiveDropdown() {
+            const menu = document.getElementById('live-dropdown-menu');
+            if (menu) menu.classList.remove('open');
+        }
+
+        async function selectLiveEffect(effectOpt) {
+            const it = viewerPlaylist[viewerIndex];
+            if (!it) return;
+
+            if (effectOpt === 'off') {
+                it.liveEnabled = false;
+            } else {
+                it.liveEnabled = true;
+                it.isLivePhoto = true;
+                it.liveEffect = effectOpt; // 'live' | 'loop' | 'bounce'
+            }
+
+            await putItem(it);
+            closeLiveDropdown();
+            renderViewerItem();
+            renderAll();
+        }
+
+        function startLiveHoldPlayback() {
+            const it = viewerPlaylist[viewerIndex];
+            if (!it || !isLivePhotoItem(it) || !it.liveMotionDataUrl) return;
+
+            const liveVid = document.getElementById('viewer-live-video');
+            const stage = document.getElementById('viewer-stage');
+            const badge = document.getElementById('live-playing-badge');
+            const lbl = document.getElementById('live-playing-label');
+            const eff = it.liveEffect || 'live';
+
+            const labels = {
+                live: 'LIVE',
+                loop: 'PĘTLA',
+                bounce: 'ODBICIE'
+            };
+
+            isHoldingLive = true;
+            lbl.textContent = labels[eff] || 'LIVE';
+            badge.classList.add('visible');
+            stage.classList.add('playing-live');
+
+            liveVid.muted = Boolean(it.liveMuted);
+            liveVid.loop = eff === 'loop';
+
+            if (eff === 'bounce') {
+                liveVid.pause();
+                bounceDir = 1;
+                lastBounceTs = performance.now();
+                const step = (now) => {
+                    if (!isHoldingLive) return;
+                    const dt = Math.min(0.05, (now - lastBounceTs) / 1000);
+                    lastBounceTs = now;
+                    const dur = (liveVid.duration && isFinite(liveVid.duration)) ? liveVid.duration : 3.0;
+                    let t = (liveVid.currentTime || 0) + bounceDir * dt;
+                    if (t >= dur) {
+                        t = dur;
+                        bounceDir = -1;
+                    } else if (t <= 0) {
+                        t = 0;
+                        bounceDir = 1;
+                    }
+                    try { liveVid.currentTime = t; } catch {}
+                    bounceRaf = requestAnimationFrame(step);
+                };
+                bounceRaf = requestAnimationFrame(step);
+            } else {
+                try {
+                    liveVid.currentTime = 0;
+                    liveVid.play().catch(() => {});
+                } catch {}
+            }
+        }
+
+        function stopLiveHoldPlayback() {
+            isHoldingLive = false;
+            if (bounceRaf) {
+                cancelAnimationFrame(bounceRaf);
+                bounceRaf = null;
+            }
+            const liveVid = document.getElementById('viewer-live-video');
+            const stage = document.getElementById('viewer-stage');
+            const badge = document.getElementById('live-playing-badge');
+
+            stage.classList.remove('playing-live');
+            badge.classList.remove('visible');
+            try {
+                liveVid.pause();
+                liveVid.currentTime = 0;
+            } catch {}
         }
 
         function applyViewerTransform() {
             const img = document.getElementById('viewer-img');
+            const liveVid = document.getElementById('viewer-live-video');
             const filterStr = `brightness(${editState.bright}%) contrast(${editState.contrast}%) saturate(${editState.sat}%) ${editState.preset === 'none' ? '' : editState.preset}`;
             let clip = 'none';
             if (editState.crop === '4:3') clip = 'inset(6% 2%)';
             if (editState.crop === '1:1') clip = 'inset(10%)';
-            img.style.transform = `scale(${viewerZoom}) rotate(${editState.rot}deg)`;
+            const transformStr = `scale(${viewerZoom}) rotate(${editState.rot}deg)`;
+
+            img.style.transform = transformStr;
             img.style.filter = filterStr;
             img.style.clipPath = clip;
+
+            liveVid.style.transform = transformStr;
+            liveVid.style.filter = filterStr;
+            liveVid.style.clipPath = clip;
         }
 
         function resetEditorState() {
@@ -1216,6 +1675,8 @@
                     name: `Edytowane_${it.name}`,
                     type: 'image',
                     dataUrl: canvas.toDataURL('image/jpeg', 0.9),
+                    width: canvas.width,
+                    height: canvas.height,
                     createdAt: new Date().toISOString()
                 });
                 await putItem(copy);
@@ -1239,11 +1700,16 @@
             const sheet = document.getElementById('info-sheet');
             if (!it) return;
             const kb = it.size ? `${Math.round(it.size / 1024)} KB` : 'Nieznany';
+            const res = getResolutionText(it);
+            const liveInfo = isLivePhotoItem(it) ? `Tak (${(it.liveEffect || 'live').toUpperCase()})` : 'Nie';
+            const locInfo = it.location ? `<br>Lokalizacja: ${it.location}` : '';
             document.getElementById('info-content').innerHTML = `
                 Nazwa: <strong>${it.name}</strong><br>
                 Typ: ${it.type === 'video' ? 'Wideo' : 'Zdjęcie'}<br>
+                Live Photo: ${liveInfo}<br>
+                Rozdzielczość: ${res}<br>
                 Data: ${new Date(it.createdAt).toLocaleString('pl-PL')}<br>
-                Rozmiar: ${kb}
+                Rozmiar: ${kb}${locInfo}
             `;
             sheet.classList.toggle('open');
         }
@@ -1292,14 +1758,38 @@
             a.click();
         }
 
-        // Przesuwanie w lewo/prawo między zdjęciami oraz podwójne kliknięcie do przybliżenia
+        // Gesty przytrzymania Live Photo oraz przesuwania w lewo/prawo
         let touchStartX = 0;
+        let pointerHoldActive = false;
         const stage = document.getElementById('viewer-stage');
+
+        stage.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button, input, select')) return;
+            closeLiveDropdown();
+            const it = viewerPlaylist[viewerIndex];
+            if (it && isLivePhotoItem(it) && it.liveMotionDataUrl && viewerZoom <= 1) {
+                pointerHoldActive = true;
+                startLiveHoldPlayback();
+            }
+        });
+
+        const endHoldIfNeeded = () => {
+            if (pointerHoldActive || isHoldingLive) {
+                pointerHoldActive = false;
+                stopLiveHoldPlayback();
+            }
+        };
+
+        stage.addEventListener('pointerup', endHoldIfNeeded);
+        stage.addEventListener('pointercancel', endHoldIfNeeded);
+        stage.addEventListener('pointerleave', endHoldIfNeeded);
+        window.addEventListener('pointerup', endHoldIfNeeded);
+
         stage.addEventListener('touchstart', (e) => {
             if (e.touches.length === 1) touchStartX = e.touches[0].clientX;
         }, { passive: true });
         stage.addEventListener('touchend', (e) => {
-            if (viewerZoom > 1 || e.changedTouches.length !== 1) return;
+            if (viewerZoom > 1 || e.changedTouches.length !== 1 || isHoldingLive) return;
             const dx = e.changedTouches[0].clientX - touchStartX;
             if (dx < -55 && viewerIndex < viewerPlaylist.length - 1) {
                 viewerIndex += 1;
@@ -1314,6 +1804,14 @@
         stage.addEventListener('dblclick', () => {
             viewerZoom = viewerZoom > 1 ? 1 : 2;
             applyViewerTransform();
+        });
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('live-dropdown-menu');
+            const liveBtn = document.getElementById('btn-viewer-live');
+            if (menu && menu.classList.contains('open') && !menu.contains(e.target) && !liveBtn?.contains(e.target)) {
+                closeLiveDropdown();
+            }
         });
 
         function switchTab(tab) {
@@ -1344,6 +1842,7 @@
             }
         });
 
+        initStaticLiveIcons();
         syncTheme();
         loadAllMedia();
     </script>
