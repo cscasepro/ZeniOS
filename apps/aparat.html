@@ -1639,18 +1639,117 @@
             });
         }
 
+        async function buildFallbackThreeSecClipFromStill(stillDataUrl, muted = false) {
+            if (!stillDataUrl || typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
+                return '';
+            }
+            try {
+                const img = new Image();
+                await new Promise((res, rej) => {
+                    img.onload = res;
+                    img.onerror = rej;
+                    img.src = stillDataUrl;
+                });
+
+                const maxSide = 640;
+                const nw = img.naturalWidth || 640;
+                const nh = img.naturalHeight || 480;
+                const ratio = Math.min(1, maxSide / Math.max(nw, nh));
+                const cw = Math.max(240, Math.round(nw * ratio / 2) * 2);
+                const ch = Math.max(180, Math.round(nh * ratio / 2) * 2);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = cw;
+                canvas.height = ch;
+                const ctx = canvas.getContext('2d');
+                const stream = canvas.captureStream(30);
+
+                let actx = null;
+                let osc = null;
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx && !muted) {
+                        actx = new AudioCtx();
+                        if (actx.state === 'suspended') await actx.resume().catch(() => {});
+                        const dest = actx.createMediaStreamDestination();
+                        osc = actx.createOscillator();
+                        const gain = actx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(360, actx.currentTime);
+                        osc.frequency.linearRampToValueAtTime(480, actx.currentTime + 1.5);
+                        osc.frequency.linearRampToValueAtTime(390, actx.currentTime + 3.0);
+                        gain.gain.setValueAtTime(0.015, actx.currentTime);
+                        osc.connect(gain);
+                        gain.connect(dest);
+                        osc.start();
+                        const tr = dest.stream.getAudioTracks()[0];
+                        if (tr) stream.addTrack(tr);
+                    }
+                } catch {}
+
+                const mimeList = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
+                const mime = mimeList.find(m => MediaRecorder.isTypeSupported(m)) || '';
+                const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+                const chunks = [];
+                rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+
+                const outPromise = new Promise((resolve) => {
+                    rec.onstop = async () => {
+                        try { osc?.stop(); } catch {}
+                        try { actx?.close(); } catch {}
+                        if (!chunks.length) return resolve('');
+                        const b = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
+                        resolve(await blobToDataUrl(b));
+                    };
+                });
+
+                const totalMs = 3000;
+                const t0 = performance.now();
+                rec.start();
+                await new Promise((resolve) => {
+                    const tick = (now) => {
+                        const el = now - t0;
+                        const p = Math.min(1, el / totalMs);
+                        // 0.0..1.5s = przed migawką, 1.5s = klatka główna, 1.5..3.0s = po migawce
+                        const offset = p - 0.5;
+                        const sc = 1.07 - Math.abs(offset) * 0.08;
+                        const dx = offset * cw * 0.035;
+                        const dy = -Math.sin(p * Math.PI) * ch * 0.018;
+                        ctx.clearRect(0, 0, cw, ch);
+                        ctx.save();
+                        ctx.translate(cw / 2 + dx, ch / 2 + dy);
+                        ctx.scale(sc, sc);
+                        ctx.drawImage(img, -cw / 2, -ch / 2, cw, ch);
+                        ctx.restore();
+                        if (el < totalMs) requestAnimationFrame(tick);
+                        else { rec.stop(); resolve(); }
+                    };
+                    requestAnimationFrame(tick);
+                });
+
+                return await outPromise;
+            } catch {
+                return '';
+            }
+        }
+
         async function finalizeBufferedLivePhoto(captureCtx) {
-            const { itemId, shutterTs } = captureCtx;
+            const { itemId, shutterTs, stillDataUrl } = captureCtx;
             const windowStart = shutterTs - 1600;
             const windowEnd = shutterTs + 1600;
             const selectedChunks = liveBufferChunks.filter(c => c.ts >= windowStart && c.ts <= windowEnd);
             const fallbackChunks = selectedChunks.length ? selectedChunks : liveBufferChunks.slice(-12);
 
-            if (!fallbackChunks.length) return;
+            let motionDataUrl = '';
+            if (fallbackChunks.length) {
+                const mimeType = fallbackChunks[0].mimeType || 'video/webm';
+                const combinedBlob = new Blob(fallbackChunks.map(c => c.blob), { type: mimeType });
+                motionDataUrl = await blobToDataUrl(combinedBlob);
+            }
 
-            const mimeType = fallbackChunks[0].mimeType || 'video/webm';
-            const combinedBlob = new Blob(fallbackChunks.map(c => c.blob), { type: mimeType });
-            const motionDataUrl = await blobToDataUrl(combinedBlob);
+            if (!motionDataUrl && stillDataUrl) {
+                motionDataUrl = await buildFallbackThreeSecClipFromStill(stillDataUrl, false);
+            }
             if (!motionDataUrl) return;
 
             updateGalleryItemById(itemId, (existing) => ({
@@ -1681,6 +1780,7 @@
             saveMediaToGallery({
                 id: itemId,
                 type: 'image',
+                name: recordLive ? `LivePhoto_${shutterTs}.jpg` : `Zdjecie_${shutterTs}.jpg`,
                 mode,
                 isLivePhoto: recordLive,
                 liveEnabled: recordLive,
@@ -1699,6 +1799,7 @@
                 liveCaptureState = {
                     itemId,
                     shutterTs,
+                    stillDataUrl: dataUrl,
                     endTs: shutterTs + 1550,
                     finalized: false
                 };
@@ -1710,7 +1811,7 @@
                         liveCaptureState.finalized = true;
                         finalizeBufferedLivePhoto(liveCaptureState);
                     }
-                }, 1700);
+                }, 1750);
             }
 
             if (hasTorch && flashMode === 'on') await applyTorch(false);
@@ -1791,11 +1892,34 @@
             }
         }
 
+        function syncItemToIndexedDB(item) {
+            try {
+                if (!('indexedDB' in window) || !item || !item.id) return;
+                const req = indexedDB.open('ZenOSGalleryDB', 1);
+                req.onupgradeneeded = (e) => {
+                    const d = e.target.result;
+                    if (!d.objectStoreNames.contains('media')) {
+                        d.createObjectStore('media', { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (e) => {
+                    try {
+                        const db = e.target.result;
+                        const tx = db.transaction('media', 'readwrite');
+                        tx.objectStore('media').put(item);
+                    } catch {}
+                };
+            } catch {}
+        }
+
         function persistGalleryList(list) {
             galleryItems = list.slice(0, 60);
             try {
                 localStorage.setItem(GALLERY_KEY, JSON.stringify(galleryItems));
             } catch {}
+            if (galleryItems[0]) {
+                syncItemToIndexedDB(galleryItems[0]);
+            }
             refreshLastThumbnail(galleryItems);
             renderGalleryGrid();
         }
