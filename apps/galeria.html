@@ -10,7 +10,7 @@
             --surface: rgba(24, 25, 30, 0.88);
             --surface-2: rgba(42, 44, 52, 0.95);
             --glass: rgba(28, 30, 38, 0.72);
-            --glass-elevated: rgba(22, 24, 30, 0.88);
+            --glass-elevated: rgba(22, 24, 30, 0.9);
             --border: rgba(255, 255, 255, 0.16);
             --text: #ffffff;
             --muted: #8e8e93;
@@ -27,7 +27,7 @@
             --surface: rgba(244, 244, 248, 0.92);
             --surface-2: rgba(229, 229, 236, 0.96);
             --glass: rgba(255, 255, 255, 0.78);
-            --glass-elevated: rgba(248, 248, 252, 0.92);
+            --glass-elevated: rgba(248, 248, 252, 0.94);
             --border: rgba(0, 0, 0, 0.1);
             --text: #000000;
             --muted: #6e6e73;
@@ -197,10 +197,10 @@
             gap: 3px;
             padding: 3px 6px;
             border-radius: 999px;
-            background: rgba(18, 20, 26, 0.68);
+            background: rgba(18, 20, 26, 0.72);
             backdrop-filter: blur(14px) saturate(165%);
             -webkit-backdrop-filter: blur(14px) saturate(165%);
-            border: 1px solid rgba(255, 255, 255, 0.22);
+            border: 1px solid rgba(255, 255, 255, 0.24);
             color: #ffffff;
             font-size: 9.5px;
             font-weight: 700;
@@ -371,7 +371,7 @@
             justify-content: space-between;
             align-items: center;
             gap: 8px;
-            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.68), transparent);
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.72), transparent);
         }
 
         .live-dropdown-menu {
@@ -380,8 +380,8 @@
             top: 88px;
             right: 14px;
             z-index: 98;
-            min-width: 204px;
-            background: rgba(24, 26, 32, 0.9);
+            min-width: 210px;
+            background: rgba(24, 26, 32, 0.92);
             backdrop-filter: blur(24px) saturate(180%);
             -webkit-backdrop-filter: blur(24px) saturate(180%);
             border: 1px solid rgba(255, 255, 255, 0.18);
@@ -428,6 +428,14 @@
             background: rgba(255, 214, 10, 0.12);
         }
 
+        .live-menu-item .chk {
+            opacity: 0;
+        }
+
+        .live-menu-item.active .chk {
+            opacity: 1;
+        }
+
         .viewer-stage {
             flex: 1;
             display: flex;
@@ -436,6 +444,8 @@
             overflow: hidden;
             position: relative;
             touch-action: pan-y pinch-zoom;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
         .viewer-stage.live-interactive {
@@ -473,6 +483,61 @@
             opacity: 0.12;
         }
 
+        /* Wyraźny, płynny ruch Live Photo na zdjęciu podczas przytrzymania */
+        @keyframes liveMotionSweep {
+            0% {
+                transform: scale(1.0) translate3d(0%, 0%, 0);
+            }
+            35% {
+                transform: scale(1.09) translate3d(-2.2%, -1.4%, 0);
+            }
+            70% {
+                transform: scale(1.11) translate3d(1.8%, -0.6%, 0);
+            }
+            100% {
+                transform: scale(1.0) translate3d(0%, 0%, 0);
+            }
+        }
+
+        @keyframes liveMotionLoop {
+            0% {
+                transform: scale(1.0) translate3d(0%, 0%, 0);
+            }
+            50% {
+                transform: scale(1.1) translate3d(-2%, -1.2%, 0);
+            }
+            100% {
+                transform: scale(1.0) translate3d(0%, 0%, 0);
+            }
+        }
+
+        @keyframes liveMotionBounce {
+            0% {
+                transform: scale(1.0) translate3d(0%, 0%, 0);
+            }
+            50% {
+                transform: scale(1.08) translate3d(2%, -1.2%, 0);
+            }
+            100% {
+                transform: scale(1.0) translate3d(0%, 0%, 0);
+            }
+        }
+
+        .viewer-stage.playing-live.synth-live #viewer-img {
+            opacity: 1 !important;
+            animation: liveMotionSweep 2.4s ease-in-out infinite;
+        }
+
+        .viewer-stage.playing-live.synth-loop #viewer-img {
+            opacity: 1 !important;
+            animation: liveMotionLoop 1.45s linear infinite;
+        }
+
+        .viewer-stage.playing-live.synth-bounce #viewer-img {
+            opacity: 1 !important;
+            animation: liveMotionBounce 1.7s ease-in-out alternate infinite;
+        }
+
         .live-playing-badge {
             display: none;
             position: absolute;
@@ -484,10 +549,10 @@
             gap: 6px;
             padding: 6px 12px;
             border-radius: 999px;
-            background: rgba(22, 24, 30, 0.78);
+            background: rgba(22, 24, 30, 0.82);
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.22);
             color: var(--live-accent);
             font-size: 11.5px;
             font-weight: 700;
@@ -498,9 +563,28 @@
             display: inline-flex;
         }
 
+        .live-hold-hint {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 7;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(18, 20, 26, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: rgba(255, 255, 255, 0.82);
+            font-size: 11px;
+            font-weight: 600;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
         .viewer-meta-strip {
-            padding: 6px 16px 8px;
-            background: rgba(10, 11, 14, 0.82);
+            padding: 7px 16px 9px;
+            background: rgba(10, 11, 14, 0.86);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
             border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -510,7 +594,7 @@
             justify-content: center;
             gap: 8px 12px;
             font-size: 11.5px;
-            color: rgba(255, 255, 255, 0.76);
+            color: rgba(255, 255, 255, 0.78);
         }
 
         .meta-tag-live {
@@ -519,7 +603,7 @@
             gap: 4px;
             padding: 2px 7px;
             border-radius: 999px;
-            background: rgba(255, 214, 10, 0.15);
+            background: rgba(255, 214, 10, 0.16);
             color: var(--live-accent);
             font-weight: 700;
             font-size: 10.5px;
@@ -530,7 +614,7 @@
             display: flex;
             justify-content: space-around;
             align-items: center;
-            background: rgba(0, 0, 0, 0.72);
+            background: rgba(0, 0, 0, 0.76);
         }
 
         .v-act-btn {
@@ -544,7 +628,7 @@
 
         .editor-panel {
             display: none;
-            background: rgba(20, 21, 26, 0.95);
+            background: rgba(20, 21, 26, 0.96);
             border-top: 1px solid var(--border);
             padding: 12px 16px 26px;
             gap: 10px;
@@ -745,6 +829,7 @@
             <img id="viewer-img" src="" alt="" style="display:none;">
             <video id="viewer-live-video" playsinline style="display:none;"></video>
             <video id="viewer-video" src="" controls playsinline style="display:none;"></video>
+            <div id="live-hold-hint" class="live-hold-hint" style="display:none;">Przytrzymaj zdjęcie, aby odtworzyć LIVE</div>
         </div>
 
         <div id="viewer-meta-strip" class="viewer-meta-strip"></div>
@@ -836,6 +921,7 @@
         let bounceDir = 1;
         let bounceRaf = null;
         let lastBounceTs = 0;
+        let liveAudioCtx = null;
 
         function createLiveRingsSvg() {
             return `
@@ -845,6 +931,33 @@
                     <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
                 </svg>
             `;
+        }
+
+        function playLiveSound(effect = 'live') {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                if (!liveAudioCtx) liveAudioCtx = new AudioCtx();
+                if (liveAudioCtx.state === 'suspended') liveAudioCtx.resume();
+
+                const now = liveAudioCtx.currentTime;
+                const osc = liveAudioCtx.createOscillator();
+                const gain = liveAudioCtx.createGain();
+                osc.type = effect === 'bounce' ? 'triangle' : 'sine';
+
+                const startFreq = effect === 'loop' ? 440 : (effect === 'bounce' ? 580 : 520);
+                const endFreq = effect === 'loop' ? 660 : (effect === 'bounce' ? 420 : 780);
+                osc.frequency.setValueAtTime(startFreq, now);
+                osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.14);
+
+                gain.gain.setValueAtTime(0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+                osc.connect(gain);
+                gain.connect(liveAudioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.23);
+            } catch {}
         }
 
         function syncTheme() {
@@ -921,8 +1034,9 @@
         function normalizeItem(raw) {
             const nameLower = String(raw.name || '').toLowerCase();
             const isVideo = raw.type === 'video';
-            const hasMotion = Boolean(raw.liveMotionDataUrl || raw.motionDataUrl);
-            const isLivePhoto = !isVideo && Boolean(raw.isLivePhoto || raw.livePhoto || hasMotion);
+            const hasMotion = Boolean(raw.liveMotionDataUrl || raw.motionDataUrl || raw.videoDataUrl);
+            const nameHintsLive = /(^|[\s_-])live([\s_.-]|$)/i.test(nameLower);
+            const isLivePhoto = !isVideo && Boolean(raw.isLivePhoto || raw.livePhoto || raw.mode === 'live' || hasMotion || nameHintsLive);
             const liveEnabled = raw.liveEnabled !== undefined ? Boolean(raw.liveEnabled) : isLivePhoto;
 
             return {
@@ -930,7 +1044,7 @@
                 name: raw.name || (isVideo ? 'Nagranie wideo' : (isLivePhoto ? 'Live Photo' : 'Zdjęcie')),
                 type: isVideo ? 'video' : 'image',
                 dataUrl: raw.coverDataUrl || raw.dataUrl || '',
-                liveMotionDataUrl: raw.liveMotionDataUrl || raw.motionDataUrl || '',
+                liveMotionDataUrl: raw.liveMotionDataUrl || raw.motionDataUrl || raw.videoDataUrl || '',
                 isLivePhoto,
                 liveEnabled,
                 liveEffect: raw.liveEffect || 'live', // 'live' | 'loop' | 'bounce'
@@ -1440,13 +1554,16 @@
             const liveVid = document.getElementById('viewer-live-video');
             const liveBtn = document.getElementById('btn-viewer-live');
             const stage = document.getElementById('viewer-stage');
+            const hint = document.getElementById('live-hold-hint');
 
             const hasLiveCapability = it.type === 'image' && Boolean(it.isLivePhoto || it.liveMotionDataUrl);
-            const liveActive = isLivePhotoItem(it) && Boolean(it.liveMotionDataUrl);
+            const liveActive = isLivePhotoItem(it);
+            const hasVideoClip = Boolean(it.liveMotionDataUrl);
 
             liveBtn.style.display = hasLiveCapability ? 'inline-flex' : 'none';
             liveBtn.classList.toggle('live-active', liveActive);
             stage.classList.toggle('live-interactive', liveActive);
+            hint.style.display = liveActive ? 'block' : 'none';
             renderLiveDropdownState(it);
 
             if (it.type === 'video') {
@@ -1461,7 +1578,7 @@
                 img.onload = () => renderMetaStrip(it);
                 img.src = it.dataUrl;
 
-                if (liveActive) {
+                if (liveActive && hasVideoClip) {
                     liveVid.style.display = 'block';
                     liveVid.src = it.liveMotionDataUrl;
                     liveVid.muted = Boolean(it.liveMuted);
@@ -1507,13 +1624,14 @@
 
         function startLiveHoldPlayback() {
             const it = viewerPlaylist[viewerIndex];
-            if (!it || !isLivePhotoItem(it) || !it.liveMotionDataUrl) return;
+            if (!it || !isLivePhotoItem(it)) return;
 
             const liveVid = document.getElementById('viewer-live-video');
             const stage = document.getElementById('viewer-stage');
             const badge = document.getElementById('live-playing-badge');
             const lbl = document.getElementById('live-playing-label');
             const eff = it.liveEffect || 'live';
+            const hasVideoClip = Boolean(it.liveMotionDataUrl && liveVid.src);
 
             const labels = {
                 live: 'LIVE',
@@ -1524,7 +1642,14 @@
             isHoldingLive = true;
             lbl.textContent = labels[eff] || 'LIVE';
             badge.classList.add('visible');
+            stage.classList.remove('synth-live', 'synth-loop', 'synth-bounce');
             stage.classList.add('playing-live');
+
+            if (!hasVideoClip) {
+                stage.classList.add(`synth-${eff}`);
+                if (!it.liveMuted) playLiveSound(eff);
+                return;
+            }
 
             liveVid.muted = Boolean(it.liveMuted);
             liveVid.loop = eff === 'loop';
@@ -1553,8 +1678,17 @@
             } else {
                 try {
                     liveVid.currentTime = 0;
-                    liveVid.play().catch(() => {});
-                } catch {}
+                    const p = liveVid.play();
+                    if (p && p.catch) {
+                        p.catch(() => {
+                            stage.classList.add(`synth-${eff}`);
+                            if (!it.liveMuted) playLiveSound(eff);
+                        });
+                    }
+                } catch {
+                    stage.classList.add(`synth-${eff}`);
+                    if (!it.liveMuted) playLiveSound(eff);
+                }
             }
         }
 
@@ -1568,7 +1702,7 @@
             const stage = document.getElementById('viewer-stage');
             const badge = document.getElementById('live-playing-badge');
 
-            stage.classList.remove('playing-live');
+            stage.classList.remove('playing-live', 'synth-live', 'synth-loop', 'synth-bounce');
             badge.classList.remove('visible');
             try {
                 liveVid.pause();
@@ -1767,7 +1901,7 @@
             if (e.target.closest('button, input, select')) return;
             closeLiveDropdown();
             const it = viewerPlaylist[viewerIndex];
-            if (it && isLivePhotoItem(it) && it.liveMotionDataUrl && viewerZoom <= 1) {
+            if (it && isLivePhotoItem(it) && viewerZoom <= 1) {
                 pointerHoldActive = true;
                 startLiveHoldPlayback();
             }
