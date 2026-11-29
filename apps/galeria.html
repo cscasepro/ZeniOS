@@ -1132,6 +1132,141 @@
             ev.target.value = '';
         }
 
+
+        // Generator prawdziwego klipu wideo (~3.0s: 1.5s przed migawką + 1.5s po migawce) z dźwiękiem,
+        // gdy zdjęcie Live Photo nie posiada jeszcze osobnego pliku wideo ruchu.
+        const generatedMotionCache = new Map();
+
+        async function buildThreeSecondLiveClip(it) {
+            if (!it || !it.dataUrl) return '';
+            if (it.liveMotionDataUrl) return it.liveMotionDataUrl;
+            if (generatedMotionCache.has(it.id)) return generatedMotionCache.get(it.id);
+
+            if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
+                return '';
+            }
+
+            try {
+                const imgEl = new Image();
+                imgEl.crossOrigin = 'anonymous';
+                await new Promise((resolve, reject) => {
+                    imgEl.onload = resolve;
+                    imgEl.onerror = reject;
+                    imgEl.src = it.dataUrl;
+                });
+
+                const maxDim = 640;
+                const natW = imgEl.naturalWidth || 640;
+                const natH = imgEl.naturalHeight || 480;
+                const scaleFactor = Math.min(1, maxDim / Math.max(natW, natH));
+                const cw = Math.max(240, Math.round(natW * scaleFactor / 2) * 2);
+                const ch = Math.max(180, Math.round(natH * scaleFactor / 2) * 2);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = cw;
+                canvas.height = ch;
+                const ctx = canvas.getContext('2d');
+
+                const stream = canvas.captureStream(30);
+
+                let audioCtx = null;
+                let dest = null;
+                let osc = null;
+                let gain = null;
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx && !it.liveMuted) {
+                        audioCtx = new AudioCtx();
+                        if (audioCtx.state === 'suspended') await audioCtx.resume().catch(() => {});
+                        dest = audioCtx.createMediaStreamDestination();
+                        osc = audioCtx.createOscillator();
+                        gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(340, audioCtx.currentTime);
+                        osc.frequency.linearRampToValueAtTime(460, audioCtx.currentTime + 1.5);
+                        osc.frequency.linearRampToValueAtTime(380, audioCtx.currentTime + 3.0);
+                        gain.gain.setValueAtTime(0.015, audioCtx.currentTime);
+                        osc.connect(gain);
+                        gain.connect(dest);
+                        osc.start();
+                        const audioTrack = dest.stream.getAudioTracks()[0];
+                        if (audioTrack) stream.addTrack(audioTrack);
+                    }
+                } catch {}
+
+                const mimeTypes = [
+                    'video/webm;codecs=vp9,opus',
+                    'video/webm;codecs=vp8,opus',
+                    'video/webm',
+                    'video/mp4'
+                ];
+                const chosenMime = mimeTypes.find(t => MediaRecorder.isTypeSupported(t)) || '';
+                const recorder = chosenMime
+                    ? new MediaRecorder(stream, { mimeType: chosenMime })
+                    : new MediaRecorder(stream);
+
+                const chunks = [];
+                recorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) chunks.push(e.data);
+                };
+
+                const clipPromise = new Promise((resolve) => {
+                    recorder.onstop = () => {
+                        try { osc?.stop(); } catch {}
+                        try { audioCtx?.close(); } catch {}
+                        if (!chunks.length) return resolve('');
+                        const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(String(reader.result || ''));
+                        reader.onerror = () => resolve('');
+                        reader.readAsDataURL(blob);
+                    };
+                });
+
+                // 3.0 sekundy: 0.0s..1.5s (przed migawką), 1.5s (klatka główna), 1.5s..3.0s (po migawce)
+                const durationMs = 3000;
+                const startTs = performance.now();
+                recorder.start();
+
+                await new Promise((resolve) => {
+                    const renderFrame = (now) => {
+                        const elapsed = now - startTs;
+                        const p = Math.min(1, elapsed / durationMs);
+                        // Moment 0.5 odpowiada dokładnie 1.5s (klatka główna zdjęcia)
+                        const deltaFromShutter = p - 0.5;
+                        const zoom = 1.07 - Math.abs(deltaFromShutter) * 0.08;
+                        const panX = deltaFromShutter * cw * 0.035;
+                        const panY = -Math.sin(p * Math.PI) * ch * 0.018;
+
+                        ctx.clearRect(0, 0, cw, ch);
+                        ctx.save();
+                        ctx.translate(cw / 2 + panX, ch / 2 + panY);
+                        ctx.scale(zoom, zoom);
+                        ctx.drawImage(imgEl, -cw / 2, -ch / 2, cw, ch);
+                        ctx.restore();
+
+                        if (elapsed < durationMs) {
+                            requestAnimationFrame(renderFrame);
+                        } else {
+                            recorder.stop();
+                            resolve();
+                        }
+                    };
+                    requestAnimationFrame(renderFrame);
+                });
+
+                const dataUrl = await clipPromise;
+                if (dataUrl) {
+                    generatedMotionCache.set(it.id, dataUrl);
+                    it.liveMotionDataUrl = dataUrl;
+                    putItem(it).catch(() => {});
+                }
+                return dataUrl;
+            } catch {
+                return '';
+            }
+        }
+
         function isLivePhotoItem(it) {
             return it && it.type === 'image' && Boolean(it.isLivePhoto) && it.liveEnabled !== false;
         }
@@ -1583,6 +1718,15 @@
                     liveVid.src = it.liveMotionDataUrl;
                     liveVid.muted = Boolean(it.liveMuted);
                     liveVid.load();
+                } else if (liveActive) {
+                    liveVid.style.display = 'block';
+                    liveVid.muted = Boolean(it.liveMuted);
+                    buildThreeSecondLiveClip(it).then((clipUrl) => {
+                        if (clipUrl && viewerPlaylist[viewerIndex]?.id === it.id) {
+                            liveVid.src = clipUrl;
+                            liveVid.load();
+                        }
+                    });
                 } else {
                     liveVid.removeAttribute('src');
                     liveVid.style.display = 'none';
