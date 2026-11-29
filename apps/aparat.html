@@ -13,6 +13,13 @@
             --blur: 18px;
             --motion: 0.2s;
             --zoom: 1;
+            --cam-icon-color: #ffffff;
+            --cam-icon-filter: brightness(0) invert(1);
+        }
+
+        body.cam-light-scene {
+            --cam-icon-color: #000000;
+            --cam-icon-filter: brightness(0) invert(0);
         }
 
         body.reduced-motion,
@@ -185,14 +192,14 @@
             border: 1px solid var(--glass-border);
             color: #ffffff;
             border-radius: 999px;
-            padding: 6px 12px;
+            padding: 8px 14px;
             font-size: 12px;
             font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            transition: transform 0.14s ease, opacity 0.14s ease;
+            gap: 8px;
+            transition: transform 0.14s ease, opacity 0.14s ease, background 0.2s ease, border-color 0.2s ease;
         }
 
         .glass-pill:active:not(:disabled) {
@@ -214,20 +221,26 @@
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
+            color: var(--cam-icon-color);
         }
 
+        /* 2x większe ikony względem poprzedniego rozmiaru */
         .icon-lightning {
-            width: 14px;
-            height: 14px;
+            width: 28px;
+            height: 28px;
             object-fit: contain;
             display: block;
+            filter: var(--cam-icon-filter);
+            transition: filter 0.2s ease;
         }
 
         .icon-reload {
-            width: 22px;
-            height: 22px;
+            width: 44px;
+            height: 44px;
             object-fit: contain;
             display: block;
+            filter: var(--cam-icon-filter);
+            transition: filter 0.2s ease;
         }
 
         .top-bar {
@@ -245,13 +258,13 @@
         .top-group {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
         }
 
         .extra-drawer {
             display: none;
             position: absolute;
-            top: 84px;
+            top: 96px;
             left: 14px;
             right: 14px;
             z-index: 15;
@@ -407,13 +420,13 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0 8px;
+            padding: 0 4px;
         }
 
         .thumb-btn {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
             border: 1.5px solid rgba(255, 255, 255, 0.35);
             background: rgba(255, 255, 255, 0.08);
             overflow: hidden;
@@ -471,18 +484,20 @@
             background: var(--rec);
         }
 
+        /* Powiększony przycisk pod 2x większą ikonę reload */
         .flip-btn {
-            width: 48px;
-            height: 48px;
+            width: 66px;
+            height: 66px;
             border-radius: 50%;
             background: var(--glass-bg);
             backdrop-filter: blur(var(--blur));
             border: 1px solid var(--glass-border);
-            color: #ffffff;
+            color: var(--cam-icon-color);
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
+            transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease;
         }
 
         .flip-btn:active:not(:disabled) {
@@ -606,6 +621,7 @@
     </div>
 
     <canvas id="capture-canvas" style="display:none;"></canvas>
+    <canvas id="luma-canvas" width="24" height="18" style="display:none;"></canvas>
 
     <script>
         const GALLERY_KEY = 'zenos_gallery_v1';
@@ -633,6 +649,52 @@
         let recSeconds = 0;
         let recInterval = null;
         let timerRunning = false;
+
+        function setLightScene(isLight) {
+            document.body.classList.toggle('cam-light-scene', Boolean(isLight));
+        }
+
+        function updateAdaptiveIconContrast() {
+            const videoEl = document.getElementById('cam-video');
+            const statusBox = document.getElementById('cam-status-box');
+            const lumaCanvas = document.getElementById('luma-canvas');
+
+            try {
+                if (document.body.classList.contains('light') || document.body.classList.contains('theme-light')) {
+                    setLightScene(true);
+                    return;
+                }
+            } catch {}
+
+            if (!cameraReady || !videoEl || !videoEl.videoWidth || !videoEl.videoHeight || (statusBox && !statusBox.classList.contains('hidden'))) {
+                setLightScene(false);
+                return;
+            }
+
+            if (!lumaCanvas) {
+                setLightScene(false);
+                return;
+            }
+
+            try {
+                const ctx = lumaCanvas.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(videoEl, 0, 0, lumaCanvas.width, lumaCanvas.height);
+                const data = ctx.getImageData(0, 0, lumaCanvas.width, lumaCanvas.height).data;
+                let sum = 0;
+                let count = 0;
+                for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    sum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                    count += 1;
+                }
+                const avgLuma = count > 0 ? sum / count : 0;
+                setLightScene(avgLuma >= 145);
+            } catch {
+                setLightScene(false);
+            }
+        }
 
         function loadIconWithFallback(slotEl, fileName, fallbackHtml, imgClass) {
             if (!slotEl) return;
@@ -662,12 +724,12 @@
 
         function initCameraIcons() {
             const lightningFallback = `
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
                 </svg>
             `;
             const reloadFallback = `
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/>
                     <path d="M3 3v5h5"/>
                     <path d="M3 12a9 9 0 0 0 15.5 6.36L21 16"/>
@@ -698,6 +760,7 @@
                     if (s.accent) document.documentElement.style.setProperty('--accent', s.accent);
                 }
             } catch {}
+            updateAdaptiveIconContrast();
         }
 
         function setStatusBox(show, title = '', desc = '') {
@@ -707,6 +770,7 @@
                 document.getElementById('cam-status-title').textContent = title;
                 document.getElementById('cam-status-desc').textContent = desc;
             }
+            updateAdaptiveIconContrast();
         }
 
         function formatZoomLabel(z) {
@@ -793,6 +857,7 @@
         async function startCamera() {
             stopStream();
             cameraReady = false;
+            updateAdaptiveIconContrast();
             document.getElementById('btn-shutter').disabled = true;
             document.getElementById('btn-flip').disabled = true;
             document.getElementById('btn-flash').disabled = true;
@@ -828,6 +893,7 @@
                 document.getElementById('btn-shutter').disabled = false;
                 await detectCameraCapabilities();
                 await applyHardwareZoomIfSupported(zoomVal);
+                updateAdaptiveIconContrast();
             } catch (err) {
                 if (isVideo) {
                     try {
@@ -844,6 +910,7 @@
                         document.getElementById('btn-shutter').disabled = false;
                         await detectCameraCapabilities();
                         await applyHardwareZoomIfSupported(zoomVal);
+                        updateAdaptiveIconContrast();
                         return;
                     } catch {}
                 }
@@ -1178,6 +1245,7 @@
         }
 
         window.addEventListener('beforeunload', stopStream);
+        setInterval(updateAdaptiveIconContrast, 400);
 
         initCameraIcons();
         renderZoomButtons();
@@ -1187,6 +1255,10 @@
     </script>
 </body>
 </html>
-```[cite: 20, 23, 24]
+```
 
-*Weryfikacja:* Zapisz powyższy kod jako `aparat.html` i odśwież podgląd w przeglądarce — ikony w lewym górnym i prawym dolnym rogu nie pokażą już ikonki uszkodzonego pliku, a przyciski zoomu poniżej `1×` pojawią się tylko przy wspieranym zoomie[cite: 20, 22, 23, 24].
+<ElicitationsGroup message="Jeśli coś jeszcze wymaga doprecyzowania:">
+  <Elicitation label="Za mało jasności w teście" query="Ikony zbyt późno zmieniają kolor na czarny przy jasnym obrazie. Jak obniżyć próg jasności?"/>
+  <Elicitation label="Inny kolor tła przycisków" query="Przyciski na dole albo u góry nadal mają ciemne tło, przez co czarna ikona gorzej wygląda na jasnym."/>
+  <Elicitation label="Sprawdź inny element" query="Rozmiar i kolor ikon są już dobre. Co dalej warto poprawić w aparacie?"/>
+</ElicitationsGroup>
