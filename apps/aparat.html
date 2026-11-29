@@ -8,17 +8,19 @@
         :root {
             --accent: #ffd60a;
             --rec: #ff453a;
-            --glass-bg: rgba(28, 30, 36, 0.56);
-            --glass-border: rgba(255, 255, 255, 0.24);
+            --glass-bg: rgba(28, 30, 36, 0.68);
+            --glass-border: rgba(255, 255, 255, 0.28);
             --blur: 18px;
             --motion: 0.2s;
             --zoom: 1;
-            --cam-icon-color: #ffffff;
+            --cam-icon-fg: #ffffff;
             --cam-icon-filter: brightness(0) invert(1);
         }
 
         body.cam-light-scene {
-            --cam-icon-color: #000000;
+            --glass-bg: rgba(255, 255, 255, 0.78);
+            --glass-border: rgba(0, 0, 0, 0.18);
+            --cam-icon-fg: #000000;
             --cam-icon-filter: brightness(0) invert(0);
         }
 
@@ -221,10 +223,9 @@
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
-            color: var(--cam-icon-color);
+            color: var(--cam-icon-fg);
         }
 
-        /* 2x większe ikony względem poprzedniego rozmiaru */
         .icon-lightning {
             width: 28px;
             height: 28px;
@@ -484,7 +485,6 @@
             background: var(--rec);
         }
 
-        /* Powiększony przycisk pod 2x większą ikonę reload */
         .flip-btn {
             width: 66px;
             height: 66px;
@@ -492,7 +492,7 @@
             background: var(--glass-bg);
             backdrop-filter: blur(var(--blur));
             border: 1px solid var(--glass-border);
-            color: var(--cam-icon-color);
+            color: var(--cam-icon-fg);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -690,7 +690,7 @@
                     count += 1;
                 }
                 const avgLuma = count > 0 ? sum / count : 0;
-                setLightScene(avgLuma >= 145);
+                setLightScene(avgLuma >= 95);
             } catch {
                 setLightScene(false);
             }
@@ -1255,10 +1255,3 @@
     </script>
 </body>
 </html>
-```
-
-<ElicitationsGroup message="Jeśli coś jeszcze wymaga doprecyzowania:">
-  <Elicitation label="Za mało jasności w teście" query="Ikony zbyt późno zmieniają kolor na czarny przy jasnym obrazie. Jak obniżyć próg jasności?"/>
-  <Elicitation label="Inny kolor tła przycisków" query="Przyciski na dole albo u góry nadal mają ciemne tło, przez co czarna ikona gorzej wygląda na jasnym."/>
-  <Elicitation label="Sprawdź inny element" query="Rozmiar i kolor ikon są już dobre. Co dalej warto poprawić w aparacie?"/>
-</ElicitationsGroup>
