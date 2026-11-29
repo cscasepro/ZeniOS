@@ -1659,125 +1659,74 @@
             });
         }
 
-        async function buildFallbackThreeSecClipFromStill(stillDataUrl, muted = false) {
-            if (!stillDataUrl || typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
-                return '';
-            }
-            try {
-                const img = new Image();
-                await new Promise((res, rej) => {
-                    img.onload = res;
-                    img.onerror = rej;
-                    img.src = stillDataUrl;
-                });
+        // Nagrywa prawdziwy ~3-sekundowy filmik z kamery i dźwięku po wykonaniu zdjęcia
+        function recordThreeSecLiveVideo(stream) {
+            return new Promise((resolve) => {
+                if (!stream || typeof MediaRecorder === 'undefined') {
+                    return resolve('');
+                }
+                const videoTracks = stream.getVideoTracks ? stream.getVideoTracks() : [];
+                const audioTracks = stream.getAudioTracks ? stream.getAudioTracks() : [];
+                if (!videoTracks.length) return resolve('');
 
-                const maxSide = 640;
-                const nw = img.naturalWidth || 640;
-                const nh = img.naturalHeight || 480;
-                const ratio = Math.min(1, maxSide / Math.max(nw, nh));
-                const cw = Math.max(240, Math.round(nw * ratio / 2) * 2);
-                const ch = Math.max(180, Math.round(nh * ratio / 2) * 2);
-
-                const canvas = document.createElement('canvas');
-                canvas.width = cw;
-                canvas.height = ch;
-                const ctx = canvas.getContext('2d');
-                const stream = canvas.captureStream(30);
-
-                let actx = null;
-                let osc = null;
-                try {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (AudioCtx && !muted) {
-                        actx = new AudioCtx();
-                        if (actx.state === 'suspended') await actx.resume().catch(() => {});
-                        const dest = actx.createMediaStreamDestination();
-                        osc = actx.createOscillator();
-                        const gain = actx.createGain();
-                        osc.type = 'sine';
-                        osc.frequency.setValueAtTime(360, actx.currentTime);
-                        osc.frequency.linearRampToValueAtTime(480, actx.currentTime + 1.5);
-                        osc.frequency.linearRampToValueAtTime(390, actx.currentTime + 3.0);
-                        gain.gain.setValueAtTime(0.015, actx.currentTime);
-                        osc.connect(gain);
-                        gain.connect(dest);
-                        osc.start();
-                        const tr = dest.stream.getAudioTracks()[0];
-                        if (tr) stream.addTrack(tr);
+                const recStream = new MediaStream([...videoTracks, ...audioTracks]);
+                const mimeCandidates = [
+                    'video/webm;codecs=vp8,opus',
+                    'video/webm;codecs=vp9,opus',
+                    'video/webm',
+                    'video/mp4'
+                ];
+                let chosenMime = '';
+                for (const m of mimeCandidates) {
+                    if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m)) {
+                        chosenMime = m;
+                        break;
                     }
-                } catch {}
+                }
 
-                const mimeList = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
-                const mime = mimeList.find(m => MediaRecorder.isTypeSupported(m)) || '';
-                const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+                let rec = null;
+                try {
+                    rec = chosenMime ? new MediaRecorder(recStream, { mimeType: chosenMime }) : new MediaRecorder(recStream);
+                } catch {
+                    return resolve('');
+                }
+
                 const chunks = [];
-                rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+                rec.ondataavailable = (ev) => {
+                    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+                };
 
-                const outPromise = new Promise((resolve) => {
-                    rec.onstop = async () => {
-                        try { osc?.stop(); } catch {}
-                        try { actx?.close(); } catch {}
-                        if (!chunks.length) return resolve('');
-                        const b = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
-                        resolve(await blobToDataUrl(b));
-                    };
-                });
+                let settled = false;
+                const finish = async () => {
+                    if (settled) return;
+                    settled = true;
+                    if (!chunks.length) return resolve('');
+                    const blob = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
+                    resolve(await blobToDataUrl(blob));
+                };
 
-                const totalMs = 3000;
-                const t0 = performance.now();
-                rec.start();
-                await new Promise((resolve) => {
-                    const tick = (now) => {
-                        const el = now - t0;
-                        const p = Math.min(1, el / totalMs);
-                        // 0.0..1.5s = przed migawką, 1.5s = klatka główna, 1.5..3.0s = po migawce
-                        const offset = p - 0.5;
-                        const sc = 1.07 - Math.abs(offset) * 0.08;
-                        const dx = offset * cw * 0.035;
-                        const dy = -Math.sin(p * Math.PI) * ch * 0.018;
-                        ctx.clearRect(0, 0, cw, ch);
-                        ctx.save();
-                        ctx.translate(cw / 2 + dx, ch / 2 + dy);
-                        ctx.scale(sc, sc);
-                        ctx.drawImage(img, -cw / 2, -ch / 2, cw, ch);
-                        ctx.restore();
-                        if (el < totalMs) requestAnimationFrame(tick);
-                        else { rec.stop(); resolve(); }
-                    };
-                    requestAnimationFrame(tick);
-                });
+                rec.onstop = finish;
+                rec.onerror = () => resolve('');
 
-                return await outPromise;
-            } catch {
-                return '';
-            }
-        }
+                try {
+                    rec.start(250);
+                } catch {
+                    return resolve('');
+                }
 
-        async function finalizeBufferedLivePhoto(captureCtx) {
-            const { itemId, shutterTs, stillDataUrl } = captureCtx;
-            const windowStart = shutterTs - 1600;
-            const windowEnd = shutterTs + 1600;
-            const selectedChunks = liveBufferChunks.filter(c => c.ts >= windowStart && c.ts <= windowEnd);
-            const fallbackChunks = selectedChunks.length ? selectedChunks : liveBufferChunks.slice(-12);
-
-            let motionDataUrl = '';
-            if (fallbackChunks.length) {
-                const mimeType = fallbackChunks[0].mimeType || 'video/webm';
-                const combinedBlob = new Blob(fallbackChunks.map(c => c.blob), { type: mimeType });
-                motionDataUrl = await blobToDataUrl(combinedBlob);
-            }
-
-            if (!motionDataUrl && stillDataUrl) {
-                motionDataUrl = await buildFallbackThreeSecClipFromStill(stillDataUrl, false);
-            }
-            if (!motionDataUrl) return;
-
-            updateGalleryItemById(itemId, (existing) => ({
-                ...existing,
-                liveMotionDataUrl: motionDataUrl,
-                liveDurationSec: 3.0,
-                shutterOffsetSec: 1.5
-            }));
+                setTimeout(() => {
+                    try {
+                        if (rec && rec.state === 'recording') {
+                            rec.requestData();
+                            rec.stop();
+                        } else {
+                            finish();
+                        }
+                    } catch {
+                        finish();
+                    }
+                }, 3000);
+            });
         }
 
         async function takePhoto() {
@@ -1796,11 +1745,7 @@
             const dataUrl = captureStillFrameDataUrl(videoEl);
             const itemId = `media-${shutterTs}`;
 
-            const initialMotionUrl = recordLive
-                ? await buildFallbackThreeSecClipFromStill(dataUrl, false)
-                : null;
-
-            // Zapisujemy zdjęcie jako jeden element w galerii (okładka dostępna od razu + 3s filmik w zdjęciu)
+            // Zapisujemy zdjęcie od razu, a gdy włączony jest tryb LIVE — nagrywamy przez ~3 sekundy prawdziwy filmik z kamery i dźwięku
             saveMediaToGallery({
                 id: itemId,
                 type: 'image',
@@ -1808,34 +1753,26 @@
                 mode,
                 isLivePhoto: recordLive,
                 liveEnabled: recordLive,
-                liveEffect: 'live', // 'live' | 'loop' | 'bounce'
+                liveEffect: 'live',
                 liveMuted: false,
                 coverDataUrl: dataUrl,
                 originalCoverDataUrl: dataUrl,
                 dataUrl,
-                liveMotionDataUrl: initialMotionUrl || null,
+                liveMotionDataUrl: null,
                 liveDurationSec: recordLive ? 3.0 : 0,
-                shutterOffsetSec: 1.5,
+                shutterOffsetSec: 0,
                 createdAt: new Date(shutterTs).toISOString()
             });
 
-            if (recordLive) {
-                liveCaptureState = {
-                    itemId,
-                    shutterTs,
-                    stillDataUrl: dataUrl,
-                    endTs: shutterTs + 1550,
-                    finalized: false
-                };
-                if (liveRecorder && liveRecorder.state === 'recording') {
-                    try { liveRecorder.requestData(); } catch {}
-                }
-                setTimeout(() => {
-                    if (liveCaptureState && liveCaptureState.itemId === itemId && !liveCaptureState.finalized) {
-                        liveCaptureState.finalized = true;
-                        finalizeBufferedLivePhoto(liveCaptureState);
-                    }
-                }, 1750);
+            if (recordLive && currentStream) {
+                recordThreeSecLiveVideo(currentStream).then((motionDataUrl) => {
+                    if (!motionDataUrl) return;
+                    updateGalleryItemById(itemId, (existing) => ({
+                        ...existing,
+                        liveMotionDataUrl: motionDataUrl,
+                        liveDurationSec: 3.0
+                    }));
+                });
             }
 
             if (hasTorch && flashMode === 'on') await applyTorch(false);
@@ -2201,113 +2138,10 @@
             keyframePreviewDataUrl = null;
         }
 
-        let holdAudioCtx = null;
-        let holdAudioOsc = null;
-        let holdStartTs = 0;
-        let canvasFallbackImg = null;
-
-        function startHoldToneIfNeeded(muted) {
-            stopHoldTone();
-            if (muted) return;
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                holdAudioCtx = new AudioCtx();
-                if (holdAudioCtx.state === 'suspended') {
-                    holdAudioCtx.resume().catch(() => {});
-                }
-                holdAudioOsc = holdAudioCtx.createOscillator();
-                const gain = holdAudioCtx.createGain();
-                holdAudioOsc.type = 'triangle';
-                holdAudioOsc.frequency.setValueAtTime(320, holdAudioCtx.currentTime);
-                holdAudioOsc.frequency.exponentialRampToValueAtTime(460, holdAudioCtx.currentTime + 1.5);
-                holdAudioOsc.frequency.exponentialRampToValueAtTime(340, holdAudioCtx.currentTime + 3.0);
-                gain.gain.setValueAtTime(0.018, holdAudioCtx.currentTime);
-                holdAudioOsc.connect(gain);
-                gain.connect(holdAudioCtx.destination);
-                holdAudioOsc.start();
-            } catch {}
-        }
-
-        function stopHoldTone() {
-            try { holdAudioOsc?.stop(); } catch {}
-            try { holdAudioOsc?.disconnect(); } catch {}
-            try { holdAudioCtx?.close(); } catch {}
-            holdAudioOsc = null;
-            holdAudioCtx = null;
-        }
-
-        function startCanvasThreeSecMotion(item, eff) {
-            const stage = document.getElementById('viewer-stage');
-            const mc = document.getElementById('viewer-motion-canvas');
-            if (!mc) return;
-
-            stage.classList.add('canvas-fallback');
-            const imgSrc = item.coverDataUrl || item.dataUrl || '';
-            canvasFallbackImg = new Image();
-            canvasFallbackImg.src = imgSrc;
-
-            holdStartTs = performance.now();
-            lastBounceFrameTs = holdStartTs;
-            let simTime = 0;
-            bounceDirection = 1;
-            const durationSec = item.liveDurationSec || 3.0;
-
-            const renderFrame = (tSec) => {
-                if (!canvasFallbackImg || !canvasFallbackImg.complete) return;
-                const nw = canvasFallbackImg.naturalWidth || 640;
-                const nh = canvasFallbackImg.naturalHeight || 480;
-                if (mc.width !== nw || mc.height !== nh) {
-                    mc.width = nw;
-                    mc.height = nh;
-                }
-                const ctx = mc.getContext('2d');
-                const p = Math.max(0, Math.min(1, tSec / durationSec));
-                const offset = p - 0.5;
-                const sc = 1.07 - Math.abs(offset) * 0.08;
-                const dx = offset * nw * 0.04;
-                const dy = -Math.sin(p * Math.PI) * nh * 0.02;
-
-                ctx.clearRect(0, 0, nw, nh);
-                ctx.save();
-                ctx.translate(nw / 2 + dx, nh / 2 + dy);
-                ctx.scale(sc, sc);
-                ctx.drawImage(canvasFallbackImg, -nw / 2, -nh / 2, nw, nh);
-                ctx.restore();
-            };
-
-            const tick = (now) => {
-                if (!isHoldingLive) return;
-                const dt = Math.min(0.05, (now - lastBounceFrameTs) / 1000);
-                lastBounceFrameTs = now;
-
-                if (eff === 'bounce') {
-                    simTime += bounceDirection * dt;
-                    if (simTime >= durationSec) {
-                        simTime = durationSec;
-                        bounceDirection = -1;
-                    } else if (simTime <= 0) {
-                        simTime = 0;
-                        bounceDirection = 1;
-                    }
-                } else if (eff === 'loop') {
-                    simTime = (simTime + dt) % durationSec;
-                } else {
-                    simTime = Math.min(durationSec, (now - holdStartTs) / 1000);
-                }
-
-                renderFrame(simTime);
-                bounceRafId = requestAnimationFrame(tick);
-            };
-
-            bounceRafId = requestAnimationFrame(tick);
-        }
-
-        // Odtwarzanie 3-sekundowego filmiku w zdjęciu podczas przytrzymania (z dźwiękiem i efektami LIVE / PĘTLA / ODBICIE)
+        // Odtwarzanie nagranego 3-sekundowego filmiku wideo po przytrzymaniu / kliknięciu podglądu
         function startLivePlaybackOnHold() {
             const item = getActiveViewerItem();
-            if (!item || item.type !== 'image' || item.liveEnabled === false) return;
-            if (!item.liveMotionDataUrl && !item.coverDataUrl && !item.dataUrl) return;
+            if (!item || item.type !== 'image' || item.liveEnabled === false || !item.liveMotionDataUrl) return;
 
             const stage = document.getElementById('viewer-stage');
             const motionVideo = document.getElementById('viewer-motion-video');
@@ -2316,7 +2150,6 @@
 
             const eff = item.liveEffect || 'live';
             isHoldingLive = true;
-            stage.classList.remove('canvas-fallback');
             stage.classList.add('playing-live');
             statusPill.classList.add('visible');
 
@@ -2327,14 +2160,16 @@
             };
             statusText.textContent = effectLabels[eff] || 'LIVE · 3s';
 
-            startHoldToneIfNeeded(Boolean(item.liveMuted));
+            motionVideo.muted = Boolean(item.liveMuted);
+            motionVideo.loop = eff === 'loop';
 
-            const hasPlayableVideo = Boolean(item.liveMotionDataUrl) && motionVideo.readyState >= 2 && motionVideo.videoWidth > 0;
+            if (!motionVideo.src || motionVideo.src !== item.liveMotionDataUrl) {
+                motionVideo.src = item.liveMotionDataUrl;
+                motionVideo.load();
+            }
 
-            if (hasPlayableVideo) {
-                motionVideo.muted = Boolean(item.liveMuted);
-                motionVideo.loop = eff === 'loop';
-
+            const playNow = () => {
+                if (!isHoldingLive) return;
                 if (eff === 'bounce') {
                     motionVideo.pause();
                     bounceDirection = 1;
@@ -2343,7 +2178,7 @@
                         if (!isHoldingLive) return;
                         const dt = Math.min(0.05, (now - lastBounceFrameTs) / 1000);
                         lastBounceFrameTs = now;
-                        const dur = (motionVideo.duration && isFinite(motionVideo.duration) && motionVideo.duration > 0.2)
+                        const dur = (motionVideo.duration && isFinite(motionVideo.duration) && motionVideo.duration > 0.1)
                             ? motionVideo.duration
                             : 3.0;
                         let nextT = (motionVideo.currentTime || 0) + bounceDirection * dt;
@@ -2361,25 +2196,24 @@
                 } else {
                     try {
                         motionVideo.currentTime = 0;
-                        const p = motionVideo.play();
-                        if (p && typeof p.catch === 'function') {
-                            p.catch(() => {
-                                if (isHoldingLive) startCanvasThreeSecMotion(item, eff);
-                            });
-                        }
-                    } catch {
-                        startCanvasThreeSecMotion(item, eff);
-                    }
+                        motionVideo.play().catch(() => {});
+                    } catch {}
                 }
+            };
+
+            if (motionVideo.readyState >= 2) {
+                playNow();
             } else {
-                // Natychmiastowy płynny 3-sekundowy filmik w zdjęciu, gdy wideo jeszcze się dekoduje
-                startCanvasThreeSecMotion(item, eff);
+                const onLoaded = () => {
+                    motionVideo.removeEventListener('loadeddata', onLoaded);
+                    playNow();
+                };
+                motionVideo.addEventListener('loadeddata', onLoaded);
             }
         }
 
         function stopLivePlayback() {
             isHoldingLive = false;
-            stopHoldTone();
             if (bounceRafId) {
                 cancelAnimationFrame(bounceRafId);
                 bounceRafId = null;
@@ -2388,7 +2222,7 @@
             const motionVideo = document.getElementById('viewer-motion-video');
             const statusPill = document.getElementById('live-status-pill');
 
-            stage.classList.remove('playing-live', 'canvas-fallback');
+            stage.classList.remove('playing-live');
             statusPill.classList.remove('visible');
             try {
                 motionVideo.pause();
