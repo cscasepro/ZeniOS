@@ -3,23 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Aparat — ZenOS</title>
+    <title>Aparat i Galeria Live Photos — ZenOS</title>
     <style>
         :root {
             --accent: #ffd60a;
             --rec: #ff453a;
-            --glass-bg: rgba(28, 30, 36, 0.68);
-            --glass-border: rgba(255, 255, 255, 0.28);
-            --blur: 18px;
-            --motion: 0.2s;
+            --glass-bg: rgba(24, 26, 32, 0.66);
+            --glass-bg-elevated: rgba(34, 37, 45, 0.86);
+            --glass-border: rgba(255, 255, 255, 0.18);
+            --blur: 22px;
+            --motion: 0.22s;
             --zoom: 1;
             --cam-icon-fg: #ffffff;
             --cam-icon-filter: brightness(0) invert(1);
+            --bg-dark: #000000;
+            --surface-dark: #121317;
+            --text-primary: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.64);
         }
 
         body.cam-light-scene {
             --glass-bg: rgba(255, 255, 255, 0.78);
-            --glass-border: rgba(0, 0, 0, 0.18);
+            --glass-border: rgba(0, 0, 0, 0.16);
             --cam-icon-fg: #000000;
             --cam-icon-filter: brightness(0) invert(0);
         }
@@ -41,12 +46,29 @@
         html, body {
             width: 100%;
             height: 100%;
-            background: #000000;
-            color: #ffffff;
+            background: var(--bg-dark);
+            color: var(--text-primary);
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
             overflow: hidden;
         }
 
+        /* Widoki aplikacji: Aparat oraz Galeria */
+        .app-view {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            background: var(--bg-dark);
+            z-index: 1;
+        }
+
+        .app-view.active {
+            display: flex;
+        }
+
+        /* ================= APARAT (ESTETYKA iOS 26) ================= */
         .cam-shell {
             position: relative;
             width: 100%;
@@ -189,8 +211,8 @@
 
         .glass-pill {
             background: var(--glass-bg);
-            backdrop-filter: blur(var(--blur)) saturate(170%);
-            -webkit-backdrop-filter: blur(var(--blur)) saturate(170%);
+            backdrop-filter: blur(var(--blur)) saturate(175%);
+            -webkit-backdrop-filter: blur(var(--blur)) saturate(175%);
             border: 1px solid var(--glass-border);
             color: #ffffff;
             border-radius: 999px;
@@ -200,12 +222,12 @@
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            transition: transform 0.14s ease, opacity 0.14s ease, background 0.2s ease, border-color 0.2s ease;
+            gap: 7px;
+            transition: transform 0.14s ease, opacity 0.14s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .glass-pill:active:not(:disabled) {
-            transform: scale(0.94);
+            transform: scale(0.95);
         }
 
         .glass-pill:disabled {
@@ -216,6 +238,21 @@
         .glass-pill.active-opt {
             border-color: var(--accent);
             color: var(--accent);
+            background: rgba(255, 214, 10, 0.14);
+            box-shadow: 0 0 14px rgba(255, 214, 10, 0.18);
+        }
+
+        .glass-pill.live-auto {
+            border-color: rgba(255, 214, 10, 0.65);
+            color: #ffe566;
+            background: rgba(255, 214, 10, 0.08);
+        }
+
+        .live-rings-icon {
+            width: 15px;
+            height: 15px;
+            display: inline-block;
+            flex-shrink: 0;
         }
 
         .icon-slot {
@@ -269,9 +306,9 @@
             left: 14px;
             right: 14px;
             z-index: 15;
-            background: rgba(20, 22, 28, 0.84);
-            backdrop-filter: blur(22px) saturate(175%);
-            -webkit-backdrop-filter: blur(22px) saturate(175%);
+            background: var(--glass-bg-elevated);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
             border: 1px solid var(--glass-border);
             border-radius: 22px;
             padding: 12px 14px;
@@ -425,6 +462,7 @@
         }
 
         .thumb-btn {
+            position: relative;
             width: 56px;
             height: 56px;
             border-radius: 14px;
@@ -441,6 +479,22 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
+        }
+
+        .thumb-live-dot {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            box-shadow: 0 0 6px rgba(255, 214, 10, 0.8);
+            display: none;
+        }
+
+        .thumb-btn.is-live .thumb-live-dot {
+            display: block;
         }
 
         .shutter-outer {
@@ -508,131 +562,465 @@
             opacity: 0.38;
             cursor: not-allowed;
         }
+
+        /* ================= GALERIA & PODGLĄD LIVE PHOTO ================= */
+        .gallery-header {
+            padding: 44px 16px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(10, 11, 14, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 5;
+        }
+
+        .gallery-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+        }
+
+        .gallery-grid {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 14px 36px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            align-content: start;
+        }
+
+        .gallery-card {
+            position: relative;
+            aspect-ratio: 3 / 4;
+            border-radius: 14px;
+            overflow: hidden;
+            background: var(--surface-dark);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            cursor: pointer;
+            transition: transform var(--motion) ease, border-color var(--motion) ease;
+        }
+
+        .gallery-card:active {
+            transform: scale(0.96);
+        }
+
+        .gallery-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .gallery-live-badge {
+            position: absolute;
+            top: 7px;
+            left: 7px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 7px;
+            border-radius: 999px;
+            background: rgba(15, 17, 22, 0.68);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            color: #ffffff;
+        }
+
+        .gallery-empty {
+            grid-column: 1 / -1;
+            padding: 64px 24px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Pełnoekranowy podgląd zdjęcia / Live Photo */
+        .viewer-modal {
+            position: fixed;
+            inset: 0;
+            background: #000000;
+            z-index: 30;
+            display: none;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .viewer-modal.open {
+            display: flex;
+        }
+
+        .viewer-topbar {
+            position: relative;
+            z-index: 35;
+            padding: 44px 16px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.72), transparent);
+        }
+
+        .viewer-stage {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+        }
+
+        .viewer-still-img {
+            position: relative;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            opacity: 1;
+            transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s ease;
+            z-index: 2;
+        }
+
+        .viewer-motion-video {
+            position: absolute;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            opacity: 0;
+            transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), transform 0.28s ease;
+            z-index: 3;
+            pointer-events: none;
+        }
+
+        .viewer-stage.playing-live .viewer-motion-video {
+            opacity: 1;
+        }
+
+        .viewer-stage.playing-live .viewer-still-img {
+            opacity: 0.15;
+        }
+
+        .live-status-pill {
+            position: absolute;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(20, 22, 28, 0.76);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--accent);
+            pointer-events: none;
+        }
+
+        .live-status-pill.visible {
+            display: inline-flex;
+        }
+
+        .hold-hint {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            padding: 6px 13px;
+            border-radius: 999px;
+            background: rgba(22, 24, 30, 0.72);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            font-size: 11.5px;
+            color: rgba(255, 255, 255, 0.85);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .viewer-bottom {
+            position: relative;
+            z-index: 35;
+            padding: 12px 16px 34px;
+            background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.45) 75%, transparent);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .effects-bar {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .effect-btn {
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(28, 30, 36, 0.72);
+            color: rgba(255, 255, 255, 0.78);
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+
+        .effect-btn.active {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(255, 214, 10, 0.16);
+        }
+
+        .live-menu-panel {
+            display: none;
+            background: rgba(24, 26, 32, 0.9);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 20px;
+            padding: 14px;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .live-menu-panel.open {
+            display: flex;
+            animation: drawerSlide var(--motion) ease;
+        }
+
+        .live-menu-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 12.5px;
+        }
+
+        .keyframe-scrubber {
+            width: 100%;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
     <div id="screen-flash" class="screen-flash"></div>
     <div id="timer-countdown" class="timer-countdown"></div>
 
-    <div class="cam-shell">
-        <div id="viewfinder-wrap" class="viewfinder-wrap aspect-4-3" onclick="handleTapFocus(event)">
-            <video id="cam-video" class="mirrored" autoplay playsinline muted></video>
+    <!-- ================= WIDOK 1: APARAT ================= -->
+    <section id="view-camera" class="app-view active" aria-label="Aparat ZenOS">
+        <div class="cam-shell">
+            <div id="viewfinder-wrap" class="viewfinder-wrap aspect-4-3" onclick="handleTapFocus(event)">
+                <video id="cam-video" class="mirrored" autoplay playsinline muted></video>
 
-            <div id="grid-overlay" class="grid-overlay">
-                <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
-                <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
-                <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                <div id="grid-overlay" class="grid-overlay">
+                    <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                    <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                    <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+                </div>
+
+                <div id="focus-reticle" class="focus-reticle"></div>
+
+                <div id="cam-status-box" class="cam-status-box">
+                    <div id="cam-status-title" style="font-size:17px;font-weight:700;">Uruchamianie aparatu...</div>
+                    <div id="cam-status-desc" style="font-size:13px;color:rgba(255,255,255,0.7);max-width:290px;">
+                        Zezwól na dostęp do kamery w przeglądarce lub systemie.
+                    </div>
+                    <button id="btn-retry-cam" class="glass-pill" onclick="startCamera()">Spróbuj ponownie</button>
+                </div>
             </div>
 
-            <div id="focus-reticle" class="focus-reticle"></div>
-
-            <div id="cam-status-box" class="cam-status-box">
-                <div id="cam-status-title" style="font-size:17px;font-weight:700;">Uruchamianie aparatu...</div>
-                <div id="cam-status-desc" style="font-size:13px;color:rgba(255,255,255,0.7);max-width:290px;">
-                    Zezwól na dostęp do kamery w przeglądarce lub systemie.
+            <div class="top-bar">
+                <div class="top-group">
+                    <button class="glass-pill" onclick="goHome()">‹</button>
+                    <button id="btn-flash" class="glass-pill" onclick="cycleFlash()" disabled>
+                        <span id="flash-icon-slot" class="icon-slot" aria-hidden="true"></span>
+                        <span id="flash-label">Wył.</span>
+                    </button>
+                    <button id="btn-live" class="glass-pill active-opt" onclick="cycleLiveMode()" title="Tryb Live Photo">
+                        <span id="cam-live-icon-slot" class="icon-slot" aria-hidden="true"></span>
+                        <span id="live-mode-label">LIVE</span>
+                    </button>
                 </div>
-                <button id="btn-retry-cam" class="glass-pill" onclick="startCamera()">Spróbuj ponownie</button>
+                <div class="top-group">
+                    <button id="btn-extra" class="glass-pill" onclick="toggleExtraDrawer()">•••</button>
+                </div>
+            </div>
+
+            <div id="extra-drawer" class="extra-drawer">
+                <div class="opt-line">
+                    <span class="lbl">Timer</span>
+                    <div class="chip-row">
+                        <button class="glass-pill active-opt" data-timer="0" onclick="setTimer(0)">Wył.</button>
+                        <button class="glass-pill" data-timer="3" onclick="setTimer(3)">3 s</button>
+                        <button class="glass-pill" data-timer="10" onclick="setTimer(10)">10 s</button>
+                    </div>
+                </div>
+
+                <div class="opt-line">
+                    <span class="lbl">Proporcje</span>
+                    <div class="chip-row">
+                        <button class="glass-pill active-opt" data-aspect="4-3" onclick="setAspect('4-3')">4:3</button>
+                        <button class="glass-pill" data-aspect="16-9" onclick="setAspect('16-9')">16:9</button>
+                        <button class="glass-pill" data-aspect="full" onclick="setAspect('full')">Pełny</button>
+                    </div>
+                </div>
+
+                <div class="opt-line">
+                    <span class="lbl">Siatka</span>
+                    <button id="btn-grid" class="glass-pill" onclick="toggleGrid()">Wyłączona</button>
+                </div>
+
+                <div class="opt-line">
+                    <span class="lbl">Ekspozycja</span>
+                    <input id="rng-exposure" type="range" min="-1.5" max="1.5" step="0.25" value="0" oninput="setExposure(this.value)" style="width:120px;accent-color:var(--accent);">
+                </div>
+
+                <div class="opt-line">
+                    <span class="lbl">Jakość wideo</span>
+                    <select id="sel-quality" onchange="setVideoQuality(this.value)" style="background:rgba(255,255,255,0.14);color:#fff;border:1px solid var(--glass-border);border-radius:10px;padding:4px 8px;font-size:12px;">
+                        <option value="720p">HD 720p</option>
+                        <option value="1080p">FHD 1080p</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="hud-above-shutter">
+                <div id="rec-badge" class="rec-badge">
+                    <span class="rec-dot"></span>
+                    <span id="rec-timer-txt">00:00</span>
+                </div>
+                <div id="zoom-bar" class="zoom-bar"></div>
+            </div>
+
+            <div class="bottom-controls">
+                <div class="modes-strip">
+                    <button class="mode-btn active" data-mode="photo" onclick="setMode('photo')">Zdjęcie</button>
+                    <button class="mode-btn" data-mode="video" onclick="setMode('video')">Wideo</button>
+                    <button class="mode-btn" data-mode="portrait" onclick="setMode('portrait')">Portret</button>
+                    <button class="mode-btn" data-mode="panorama" onclick="setMode('panorama')">Panorama</button>
+                </div>
+
+                <div class="shutter-row">
+                    <button id="btn-gallery-thumb" class="thumb-btn" onclick="openGallery()" title="Otwórz Galerię">
+                        <span class="thumb-live-dot" aria-hidden="true"></span>
+                        <img id="last-thumb-img" src="" alt="" style="display:none;">
+                        <span id="last-thumb-empty" style="font-size:16px;">🖼️</span>
+                    </button>
+
+                    <button id="btn-shutter" class="shutter-outer" onclick="triggerShutter()" disabled aria-label="Migawka">
+                        <div class="shutter-inner"></div>
+                    </button>
+
+                    <button id="btn-flip" class="flip-btn" onclick="flipCamera()" disabled aria-label="Zmień kamerę" title="Zmień kamerę">
+                        <span id="reload-icon-slot" class="icon-slot" aria-hidden="true"></span>
+                    </button>
+                </div>
             </div>
         </div>
+    </section>
 
-        <div class="top-bar">
+    <!-- ================= WIDOK 2: GALERIA ZEN-OS ================= -->
+    <section id="view-gallery" class="app-view" aria-label="Galeria ZenOS">
+        <div class="gallery-header">
+            <button class="glass-pill" onclick="openCameraFromGallery()">‹ Aparat</button>
+            <div class="gallery-title">Galeria</div>
+            <div style="width:74px;"></div>
+        </div>
+        <div id="gallery-grid" class="gallery-grid"></div>
+    </section>
+
+    <!-- ================= PODGLĄD ZDJĘCIA / LIVE PHOTO ================= -->
+    <div id="viewer-modal" class="viewer-modal" role="dialog" aria-modal="true">
+        <div class="viewer-topbar">
+            <button class="glass-pill" onclick="closeViewer()">‹ Wstecz</button>
             <div class="top-group">
-                <button class="glass-pill" onclick="goHome()">‹</button>
-                <button id="btn-flash" class="glass-pill" onclick="cycleFlash()" disabled>
-                    <span id="flash-icon-slot" class="icon-slot" aria-hidden="true"></span>
-                    <span id="flash-label">Wył.</span>
+                <button id="btn-viewer-live-badge" class="glass-pill" style="display:none;" onclick="toggleLiveMenu()">
+                    <span id="viewer-live-icon-slot" class="icon-slot" aria-hidden="true"></span>
+                    <span id="viewer-live-badge-text">LIVE</span>
                 </button>
-                <button id="btn-live" class="glass-pill" onclick="toggleLivePhoto()">◎ Live</button>
-            </div>
-            <div class="top-group">
-                <button id="btn-extra" class="glass-pill" onclick="toggleExtraDrawer()">•••</button>
+                <button id="btn-live-menu" class="glass-pill" style="display:none;" onclick="toggleLiveMenu()">Opcje Live</button>
             </div>
         </div>
 
-        <div id="extra-drawer" class="extra-drawer">
-            <div class="opt-line">
-                <span class="lbl">Timer</span>
-                <div class="chip-row">
-                    <button class="glass-pill active-opt" data-timer="0" onclick="setTimer(0)">Wył.</button>
-                    <button class="glass-pill" data-timer="3" onclick="setTimer(3)">3 s</button>
-                    <button class="glass-pill" data-timer="10" onclick="setTimer(10)">10 s</button>
+        <div id="viewer-stage" class="viewer-stage">
+            <div id="live-status-pill" class="live-status-pill">
+                <span id="status-live-icon-slot" class="icon-slot" aria-hidden="true"></span>
+                <span id="live-status-text">LIVE</span>
+            </div>
+            <img id="viewer-still-img" class="viewer-still-img" src="" alt="Podgląd zdjęcia">
+            <video id="viewer-motion-video" class="viewer-motion-video" playsinline></video>
+            <div id="hold-hint" class="hold-hint" style="display:none;">Przytrzymaj, aby odtworzyć Live Photo</div>
+        </div>
+
+        <div class="viewer-bottom">
+            <div id="live-menu-panel" class="live-menu-panel">
+                <div class="live-menu-row">
+                    <span>Dźwięk nagrania</span>
+                    <button id="btn-toggle-mute" class="glass-pill" onclick="toggleMotionMute()">Włączony</button>
+                </div>
+
+                <div class="live-menu-row">
+                    <span>Efekt Live</span>
+                    <div id="live-enable-controls" class="chip-row">
+                        <button id="btn-disable-live" class="glass-pill" onclick="setLiveEnabled(false)">Wyłącz efekt Live</button>
+                        <button id="btn-restore-live" class="glass-pill" style="display:none;" onclick="setLiveEnabled(true)">Przywróć efekt Live</button>
+                    </div>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                    <div class="live-menu-row">
+                        <span>Zmień zdjęcie główne (klatka)</span>
+                        <span id="keyframe-time-lbl" style="color:var(--accent);font-weight:700;">0.0 s</span>
+                    </div>
+                    <input id="keyframe-scrubber" class="keyframe-scrubber" type="range" min="0" max="100" step="1" value="50" oninput="previewKeyframe(this.value)">
+                    <button class="glass-pill" style="align-self:flex-end;" onclick="applySelectedKeyframeAsCover()">Ustaw tę klatkę jako zdjęcie główne</button>
                 </div>
             </div>
 
-            <div class="opt-line">
-                <span class="lbl">Proporcje</span>
-                <div class="chip-row">
-                    <button class="glass-pill active-opt" data-aspect="4-3" onclick="setAspect('4-3')">4:3</button>
-                    <button class="glass-pill" data-aspect="16-9" onclick="setAspect('16-9')">16:9</button>
-                    <button class="glass-pill" data-aspect="full" onclick="setAspect('full')">Pełny</button>
-                </div>
-            </div>
-
-            <div class="opt-line">
-                <span class="lbl">Siatka</span>
-                <button id="btn-grid" class="glass-pill" onclick="toggleGrid()">Wyłączona</button>
-            </div>
-
-            <div class="opt-line">
-                <span class="lbl">Ekspozycja</span>
-                <input id="rng-exposure" type="range" min="-1.5" max="1.5" step="0.25" value="0" oninput="setExposure(this.value)" style="width:120px;accent-color:var(--accent);">
-            </div>
-
-            <div class="opt-line">
-                <span class="lbl">Jakość wideo</span>
-                <select id="sel-quality" onchange="setVideoQuality(this.value)" style="background:rgba(255,255,255,0.14);color:#fff;border:1px solid var(--glass-border);border-radius:10px;padding:4px 8px;font-size:12px;">
-                    <option value="720p">HD 720p</option>
-                    <option value="1080p">FHD 1080p</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="hud-above-shutter">
-            <div id="rec-badge" class="rec-badge">
-                <span class="rec-dot"></span>
-                <span id="rec-timer-txt">00:00</span>
-            </div>
-            <div id="zoom-bar" class="zoom-bar"></div>
-        </div>
-
-        <div class="bottom-controls">
-            <div class="modes-strip">
-                <button class="mode-btn active" data-mode="photo" onclick="setMode('photo')">Zdjęcie</button>
-                <button class="mode-btn" data-mode="video" onclick="setMode('video')">Wideo</button>
-                <button class="mode-btn" data-mode="portrait" onclick="setMode('portrait')">Portret</button>
-                <button class="mode-btn" data-mode="panorama" onclick="setMode('panorama')">Panorama</button>
-            </div>
-
-            <div class="shutter-row">
-                <button class="thumb-btn" onclick="openGallery()" title="Ostatnie zdjęcie w Galerii">
-                    <img id="last-thumb-img" src="" alt="" style="display:none;">
-                    <span id="last-thumb-empty" style="font-size:16px;">🖼️</span>
-                </button>
-
-                <button id="btn-shutter" class="shutter-outer" onclick="triggerShutter()" disabled aria-label="Migawka">
-                    <div class="shutter-inner"></div>
-                </button>
-
-                <button id="btn-flip" class="flip-btn" onclick="flipCamera()" disabled aria-label="Zmień kamerę" title="Zmień kamerę">
-                    <span id="reload-icon-slot" class="icon-slot" aria-hidden="true"></span>
-                </button>
+            <div id="effects-bar" class="effects-bar" style="display:none;">
+                <button class="effect-btn active" data-effect="live" onclick="setPlaybackEffect('live')">LIVE</button>
+                <button class="effect-btn" data-effect="loop" onclick="setPlaybackEffect('loop')">PĘTLA</button>
+                <button class="effect-btn" data-effect="bounce" onclick="setPlaybackEffect('bounce')">ODBICIE</button>
             </div>
         </div>
     </div>
 
     <canvas id="capture-canvas" style="display:none;"></canvas>
+    <canvas id="keyframe-canvas" style="display:none;"></canvas>
     <canvas id="luma-canvas" width="24" height="18" style="display:none;"></canvas>
 
     <script>
         const GALLERY_KEY = 'zenos_gallery_v1';
         const SETTINGS_KEY = 'zenos_settings_v1';
+        const LIVE_BUFFER_MS = 3200; // ok. 3 sekundy ruchu przed i po wykonaniu zdjęcia
 
+        // Stan aparatu
         let currentStream = null;
         let facingMode = 'environment';
         let cameraReady = false;
         let hasTorch = false;
         let flashMode = 'off';
-        let livePhoto = true;
+        // Dostępne tryby przycisku Live: 'on' (LIVE), 'off' (LIVE OFF), 'auto' (LIVE AUTO)
+        let liveMode = 'on';
         let mode = 'photo';
         let timerSec = 0;
         let aspectMode = '4-3';
@@ -643,12 +1031,40 @@
         let availableZooms = [1];
         let hardwareZoomRange = null;
 
+        // Bufor ciągłego nagrywania ruchu + dźwięku do Live Photo (ok. 3 s przed i po kliknięciu migawki)
+        let liveRecorder = null;
+        let liveBufferChunks = []; // { ts, blob, mimeType }
+        let liveCaptureState = null; // aktywne zbieranie klatek po naciśnięciu migawki
+        let liveAudioContext = null;
+        let currentSceneLuma = 0;
+
+        // Stan nagrywania klasycznego wideo
         let mediaRecorder = null;
         let recordedChunks = [];
         let isRecording = false;
         let recSeconds = 0;
         let recInterval = null;
         let timerRunning = false;
+
+        // Stan galerii i podglądu Live Photo
+        let galleryItems = [];
+        let activeViewerItemId = null;
+        let isHoldingLive = false;
+        let bounceDirection = 1; // 1 = do przodu, -1 = do tyłu
+        let bounceRafId = null;
+        let lastBounceFrameTs = 0;
+        let selectedKeyframeSec = 0;
+        let keyframePreviewDataUrl = null;
+
+        function createLiveConcentricSvg() {
+            return `
+                <svg class="live-rings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.2" stroke-width="1.4" stroke-dasharray="2.6 2.2"/>
+                    <circle cx="12" cy="12" r="5.5" stroke-width="1.5"/>
+                    <circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/>
+                </svg>
+            `;
+        }
 
         function setLightScene(isLight) {
             document.body.classList.toggle('cam-light-scene', Boolean(isLight));
@@ -661,17 +1077,20 @@
 
             try {
                 if (document.body.classList.contains('light') || document.body.classList.contains('theme-light')) {
+                    currentSceneLuma = 255;
                     setLightScene(true);
                     return;
                 }
             } catch {}
 
             if (!cameraReady || !videoEl || !videoEl.videoWidth || !videoEl.videoHeight || (statusBox && !statusBox.classList.contains('hidden'))) {
+                currentSceneLuma = 0;
                 setLightScene(false);
                 return;
             }
 
             if (!lumaCanvas) {
+                currentSceneLuma = 0;
                 setLightScene(false);
                 return;
             }
@@ -690,8 +1109,10 @@
                     count += 1;
                 }
                 const avgLuma = count > 0 ? sum / count : 0;
+                currentSceneLuma = avgLuma;
                 setLightScene(avgLuma >= 95);
             } catch {
+                currentSceneLuma = 0;
                 setLightScene(false);
             }
         }
@@ -749,6 +1170,13 @@
                 reloadFallback,
                 'icon-reload'
             );
+
+            const camLiveSlot = document.getElementById('cam-live-icon-slot');
+            const viewerLiveSlot = document.getElementById('viewer-live-icon-slot');
+            const statusLiveSlot = document.getElementById('status-live-icon-slot');
+            if (camLiveSlot) camLiveSlot.innerHTML = createLiveConcentricSvg();
+            if (viewerLiveSlot) viewerLiveSlot.innerHTML = createLiveConcentricSvg();
+            if (statusLiveSlot) statusLiveSlot.innerHTML = createLiveConcentricSvg();
         }
 
         function syncZenOSSettings() {
@@ -854,6 +1282,80 @@
             } catch {}
         }
 
+        // Buforowanie ciągłego ruchu i dźwięku dla Live Photo (ok. 3 s przed i po kliknięciu migawki)
+        function setupLiveRingBuffer(stream) {
+            stopLiveRingBuffer();
+            liveBufferChunks = [];
+            if (!stream || typeof MediaRecorder === 'undefined') return;
+
+            const audioTracks = stream.getAudioTracks ? stream.getAudioTracks() : [];
+            const videoTracks = stream.getVideoTracks ? stream.getVideoTracks() : [];
+            if (!videoTracks.length) return;
+
+            const bufferStream = new MediaStream([...videoTracks, ...audioTracks]);
+            const mimeCandidates = [
+                'video/webm;codecs=vp8,opus',
+                'video/webm;codecs=vp9,opus',
+                'video/webm',
+                'video/mp4'
+            ];
+            let chosenMime = '';
+            for (const m of mimeCandidates) {
+                if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m)) {
+                    chosenMime = m;
+                    break;
+                }
+            }
+
+            try {
+                liveRecorder = chosenMime ? new MediaRecorder(bufferStream, { mimeType: chosenMime }) : new MediaRecorder(bufferStream);
+            } catch {
+                liveRecorder = null;
+                return;
+            }
+
+            liveRecorder.ondataavailable = (ev) => {
+                if (!ev.data || ev.data.size <= 0) return;
+                const now = Date.now();
+                const entry = { ts: now, blob: ev.data, mimeType: liveRecorder.mimeType || 'video/webm' };
+                liveBufferChunks.push(entry);
+
+                // Przytnij stary bufor, gdy nie trwa zbieranie okna po migawce
+                const cutoff = now - (LIVE_BUFFER_MS * 2 + 2500);
+                while (liveBufferChunks.length > 1 && liveBufferChunks[0].ts < cutoff && (!liveCaptureState || liveBufferChunks[0].ts < liveCaptureState.shutterTs - LIVE_BUFFER_MS - 1000)) {
+                    liveBufferChunks.shift();
+                }
+
+                // Jeśli trwa okno po migawce (ok. 1.5 s po kliknięciu), zamknij i zbuduj klip Live Photo
+                if (liveCaptureState && !liveCaptureState.finalized && now >= liveCaptureState.endTs) {
+                    liveCaptureState.finalized = true;
+                    finalizeBufferedLivePhoto(liveCaptureState);
+                }
+            };
+
+            try {
+                liveRecorder.start(250);
+            } catch {
+                liveRecorder = null;
+            }
+        }
+
+        function stopLiveRingBuffer() {
+            if (liveRecorder && liveRecorder.state !== 'inactive') {
+                try { liveRecorder.stop(); } catch {}
+            }
+            liveRecorder = null;
+            liveCaptureState = null;
+        }
+
+        function shouldCaptureLivePhotoNow() {
+            if (mode !== 'photo' && mode !== 'portrait') return false;
+            if (liveMode === 'on') return true;
+            if (liveMode === 'off') return false;
+            // Tryb LIVE AUTO: aktywny w warunkach dynamicznego / słabszego lub zmiennego oświetlenia
+            return currentSceneLuma < 185;
+        }
+
         async function startCamera() {
             stopStream();
             cameraReady = false;
@@ -880,7 +1382,8 @@
                         facingMode: { ideal: facingMode },
                         ...dims
                     },
-                    audio: isVideo
+                    // Włączamy dźwięk także dla zdjęć, aby Live Photo rejestrowało prawdziwy dźwięk
+                    audio: true
                 };
                 currentStream = await navigator.mediaDevices.getUserMedia(constraints);
                 const videoEl = document.getElementById('cam-video');
@@ -893,27 +1396,27 @@
                 document.getElementById('btn-shutter').disabled = false;
                 await detectCameraCapabilities();
                 await applyHardwareZoomIfSupported(zoomVal);
+                setupLiveRingBuffer(currentStream);
                 updateAdaptiveIconContrast();
             } catch (err) {
-                if (isVideo) {
-                    try {
-                        currentStream = await navigator.mediaDevices.getUserMedia({
-                            video: { facingMode: { ideal: facingMode }, ...dims },
-                            audio: false
-                        });
-                        const videoEl = document.getElementById('cam-video');
-                        videoEl.srcObject = currentStream;
-                        videoEl.classList.toggle('mirrored', facingMode === 'user');
-                        await videoEl.play().catch(() => {});
-                        cameraReady = true;
-                        setStatusBox(false);
-                        document.getElementById('btn-shutter').disabled = false;
-                        await detectCameraCapabilities();
-                        await applyHardwareZoomIfSupported(zoomVal);
-                        updateAdaptiveIconContrast();
-                        return;
-                    } catch {}
-                }
+                try {
+                    currentStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: facingMode }, ...dims },
+                        audio: false
+                    });
+                    const videoEl = document.getElementById('cam-video');
+                    videoEl.srcObject = currentStream;
+                    videoEl.classList.toggle('mirrored', facingMode === 'user');
+                    await videoEl.play().catch(() => {});
+                    cameraReady = true;
+                    setStatusBox(false);
+                    document.getElementById('btn-shutter').disabled = false;
+                    await detectCameraCapabilities();
+                    await applyHardwareZoomIfSupported(zoomVal);
+                    setupLiveRingBuffer(currentStream);
+                    updateAdaptiveIconContrast();
+                    return;
+                } catch {}
 
                 const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
                 setStatusBox(
@@ -927,6 +1430,7 @@
         }
 
         function stopStream() {
+            stopLiveRingBuffer();
             if (currentStream) {
                 currentStream.getTracks().forEach(t => t.stop());
                 currentStream = null;
@@ -949,9 +1453,31 @@
             await applyTorch(flashMode === 'on');
         }
 
-        function toggleLivePhoto() {
-            livePhoto = !livePhoto;
-            document.getElementById('btn-live').classList.toggle('active-opt', livePhoto);
+        // Przełącznik LIVE -> LIVE OFF -> LIVE AUTO
+        function cycleLiveMode() {
+            if (liveMode === 'on') {
+                liveMode = 'off';
+            } else if (liveMode === 'off') {
+                liveMode = 'auto';
+            } else {
+                liveMode = 'on';
+            }
+            renderLiveButtonState();
+        }
+
+        function renderLiveButtonState() {
+            const btn = document.getElementById('btn-live');
+            const lbl = document.getElementById('live-mode-label');
+            btn.classList.remove('active-opt', 'live-auto');
+            if (liveMode === 'on') {
+                lbl.textContent = 'LIVE';
+                btn.classList.add('active-opt');
+            } else if (liveMode === 'auto') {
+                lbl.textContent = 'LIVE AUTO';
+                btn.classList.add('live-auto');
+            } else {
+                lbl.textContent = 'LIVE OFF';
+            }
         }
 
         function toggleExtraDrawer() {
@@ -1067,16 +1593,7 @@
             await takePhoto();
         }
 
-        async function takePhoto() {
-            const videoEl = document.getElementById('cam-video');
-            if (!videoEl.videoWidth || !videoEl.videoHeight) return;
-
-            if (hasTorch && flashMode === 'on') await applyTorch(true);
-
-            const flashEl = document.getElementById('screen-flash');
-            flashEl.classList.add('active');
-            setTimeout(() => flashEl.classList.remove('active'), 140);
-
+        function captureStillFrameDataUrl(videoEl) {
             const canvas = document.getElementById('capture-canvas');
             const vw = videoEl.videoWidth;
             const vh = videoEl.videoHeight;
@@ -1110,15 +1627,91 @@
             ctx.drawImage(videoEl, sx, sy, srcW, srcH, 0, 0, outW, outH);
             ctx.restore();
 
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            return canvas.toDataURL('image/jpeg', 0.92);
+        }
+
+        function blobToDataUrl(blob) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result || ''));
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function finalizeBufferedLivePhoto(captureCtx) {
+            const { itemId, shutterTs } = captureCtx;
+            const windowStart = shutterTs - 1600;
+            const windowEnd = shutterTs + 1600;
+            const selectedChunks = liveBufferChunks.filter(c => c.ts >= windowStart && c.ts <= windowEnd);
+            const fallbackChunks = selectedChunks.length ? selectedChunks : liveBufferChunks.slice(-12);
+
+            if (!fallbackChunks.length) return;
+
+            const mimeType = fallbackChunks[0].mimeType || 'video/webm';
+            const combinedBlob = new Blob(fallbackChunks.map(c => c.blob), { type: mimeType });
+            const motionDataUrl = await blobToDataUrl(combinedBlob);
+            if (!motionDataUrl) return;
+
+            updateGalleryItemById(itemId, (existing) => ({
+                ...existing,
+                liveMotionDataUrl: motionDataUrl,
+                liveDurationSec: 3.0,
+                shutterOffsetSec: 1.5
+            }));
+        }
+
+        async function takePhoto() {
+            const videoEl = document.getElementById('cam-video');
+            if (!videoEl.videoWidth || !videoEl.videoHeight) return;
+
+            const shutterTs = Date.now();
+            const recordLive = shouldCaptureLivePhotoNow();
+
+            if (hasTorch && flashMode === 'on') await applyTorch(true);
+
+            const flashEl = document.getElementById('screen-flash');
+            flashEl.classList.add('active');
+            setTimeout(() => flashEl.classList.remove('active'), 140);
+
+            const dataUrl = captureStillFrameDataUrl(videoEl);
+            const itemId = `media-${shutterTs}`;
+
+            // Zapisujemy zdjęcie jako jeden element w galerii (okładka dostępna od razu)
             saveMediaToGallery({
-                id: `media-${Date.now()}`,
+                id: itemId,
                 type: 'image',
                 mode,
-                livePhoto: mode === 'photo' && livePhoto,
+                isLivePhoto: recordLive,
+                liveEnabled: recordLive,
+                liveEffect: 'live', // 'live' | 'loop' | 'bounce'
+                liveMuted: false,
+                coverDataUrl: dataUrl,
+                originalCoverDataUrl: dataUrl,
                 dataUrl,
-                createdAt: new Date().toISOString()
+                liveMotionDataUrl: null,
+                liveDurationSec: recordLive ? 3.0 : 0,
+                shutterOffsetSec: 1.5,
+                createdAt: new Date(shutterTs).toISOString()
             });
+
+            if (recordLive) {
+                liveCaptureState = {
+                    itemId,
+                    shutterTs,
+                    endTs: shutterTs + 1550,
+                    finalized: false
+                };
+                if (liveRecorder && liveRecorder.state === 'recording') {
+                    try { liveRecorder.requestData(); } catch {}
+                }
+                setTimeout(() => {
+                    if (liveCaptureState && liveCaptureState.itemId === itemId && !liveCaptureState.finalized) {
+                        liveCaptureState.finalized = true;
+                        finalizeBufferedLivePhoto(liveCaptureState);
+                    }
+                }, 1700);
+            }
 
             if (hasTorch && flashMode === 'on') await applyTorch(false);
         }
@@ -1179,49 +1772,72 @@
             document.getElementById('rec-timer-txt').textContent = `${m}:${s}`;
         }
 
-        function saveMediaToGallery(item) {
-            let list = [];
+        function loadGalleryList() {
             try {
                 const raw = localStorage.getItem(GALLERY_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.items) ? parsed.items : []);
-                }
-            } catch {}
+                if (!raw) return [];
+                const parsed = JSON.parse(raw);
+                const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.items) ? parsed.items : []);
+                return list.map(item => ({
+                    ...item,
+                    coverDataUrl: item.coverDataUrl || item.dataUrl || '',
+                    originalCoverDataUrl: item.originalCoverDataUrl || item.coverDataUrl || item.dataUrl || '',
+                    liveEffect: item.liveEffect || 'live',
+                    liveMuted: Boolean(item.liveMuted),
+                    liveEnabled: item.liveEnabled !== undefined ? Boolean(item.liveEnabled) : Boolean(item.isLivePhoto || item.livePhoto)
+                }));
+            } catch {
+                return [];
+            }
+        }
 
-            list.unshift(item);
+        function persistGalleryList(list) {
+            galleryItems = list.slice(0, 60);
             try {
-                localStorage.setItem(GALLERY_KEY, JSON.stringify(list.slice(0, 60)));
+                localStorage.setItem(GALLERY_KEY, JSON.stringify(galleryItems));
             } catch {}
+            refreshLastThumbnail(galleryItems);
+            renderGalleryGrid();
+        }
 
-            refreshLastThumbnail(list);
+        function saveMediaToGallery(item) {
+            const list = loadGalleryList();
+            list.unshift(item);
+            persistGalleryList(list);
 
             try {
                 parent.postMessage({ type: 'GALLERY_UPDATED', item }, '*');
                 parent.NotificationsManager?.push?.({
                     app: 'Aparat',
-                    title: item.type === 'video' ? 'Zapisano nagranie wideo' : 'Zapisano zdjęcie',
+                    title: item.type === 'video' ? 'Zapisano nagranie wideo' : (item.isLivePhoto ? 'Zapisano Live Photo' : 'Zapisano zdjęcie'),
                     body: 'Dodano do aplikacji Galeria.'
                 });
             } catch {}
         }
 
-        function refreshLastThumbnail(existingList = null) {
-            let list = existingList;
-            if (!list) {
-                try {
-                    const raw = localStorage.getItem(GALLERY_KEY);
-                    const parsed = raw ? JSON.parse(raw) : [];
-                    list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.items) ? parsed.items : []);
-                } catch {
-                    list = [];
-                }
+        function updateGalleryItemById(itemId, updater) {
+            const list = loadGalleryList();
+            const idx = list.findIndex(x => x.id === itemId);
+            if (idx === -1) return;
+            list[idx] = updater(list[idx]);
+            persistGalleryList(list);
+            if (activeViewerItemId === itemId) {
+                syncViewerWithActiveItem();
             }
+        }
+
+        function refreshLastThumbnail(existingList = null) {
+            const list = existingList || loadGalleryList();
             const first = list[0];
             const img = document.getElementById('last-thumb-img');
             const empty = document.getElementById('last-thumb-empty');
-            if (first && first.dataUrl && first.type === 'image') {
-                img.src = first.dataUrl;
+            const thumbBtn = document.getElementById('btn-gallery-thumb');
+            const hasActiveLive = Boolean(first && first.type === 'image' && (first.isLivePhoto || first.livePhoto) && first.liveEnabled !== false);
+            thumbBtn.classList.toggle('is-live', hasActiveLive);
+
+            const thumbSrc = first && (first.coverDataUrl || first.dataUrl);
+            if (first && thumbSrc && first.type === 'image') {
+                img.src = thumbSrc;
                 img.style.display = 'block';
                 empty.style.display = 'none';
             } else if (first && first.type === 'video') {
@@ -1235,8 +1851,22 @@
             }
         }
 
+        function switchAppView(viewName) {
+            document.getElementById('view-camera').classList.toggle('active', viewName === 'camera');
+            document.getElementById('view-gallery').classList.toggle('active', viewName === 'gallery');
+            if (viewName === 'gallery') {
+                renderGalleryGrid();
+            }
+        }
+
         function openGallery() {
+            switchAppView('gallery');
             try { parent.Kernel?.openApp?.('galeria'); } catch {}
+        }
+
+        function openCameraFromGallery() {
+            switchAppView('camera');
+            if (!cameraReady) startCamera();
         }
 
         function goHome() {
@@ -1244,13 +1874,288 @@
             try { parent.Kernel?.goHome?.(); } catch {}
         }
 
+        function renderGalleryGrid() {
+            const grid = document.getElementById('gallery-grid');
+            if (!grid) return;
+            const list = loadGalleryList();
+            galleryItems = list;
+
+            if (!list.length) {
+                grid.innerHTML = `<div class="gallery-empty">Brak zapisanych zdjęć i Live Photos.<br>Zrób zdjęcie w Aparacie, aby zobaczyć je tutaj.</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(item => {
+                const src = item.coverDataUrl || item.dataUrl || '';
+                const showLiveBadge = item.type === 'image' && (item.isLivePhoto || item.livePhoto) && item.liveEnabled !== false;
+                const badgeHtml = showLiveBadge
+                    ? `<div class="gallery-live-badge">${createLiveConcentricSvg()}<span>LIVE</span></div>`
+                    : '';
+                return `
+                    <div class="gallery-card" onclick="openViewerItem('${item.id}')">
+                        ${badgeHtml}
+                        ${src ? `<img src="${src}" alt="Zdjęcie w galerii">` : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:24px;">🎬</div>`}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getActiveViewerItem() {
+            return loadGalleryList().find(x => x.id === activeViewerItemId) || null;
+        }
+
+        function openViewerItem(itemId) {
+            activeViewerItemId = itemId;
+            document.getElementById('live-menu-panel').classList.remove('open');
+            document.getElementById('viewer-modal').classList.add('open');
+            syncViewerWithActiveItem();
+        }
+
+        function closeViewer() {
+            stopLivePlayback();
+            activeViewerItemId = null;
+            keyframePreviewDataUrl = null;
+            document.getElementById('viewer-modal').classList.remove('open');
+            document.getElementById('live-menu-panel').classList.remove('open');
+        }
+
+        function syncViewerWithActiveItem() {
+            const item = getActiveViewerItem();
+            if (!item) return;
+
+            stopLivePlayback();
+            const stillImg = document.getElementById('viewer-still-img');
+            const motionVideo = document.getElementById('viewer-motion-video');
+            const badgeBtn = document.getElementById('btn-viewer-live-badge');
+            const menuBtn = document.getElementById('btn-live-menu');
+            const effectsBar = document.getElementById('effects-bar');
+            const holdHint = document.getElementById('hold-hint');
+
+            stillImg.src = item.coverDataUrl || item.dataUrl || '';
+
+            const isLiveCapable = item.type === 'image' && Boolean(item.isLivePhoto || item.livePhoto || item.liveMotionDataUrl);
+            const liveActive = isLiveCapable && item.liveEnabled !== false;
+
+            badgeBtn.style.display = isLiveCapable ? 'inline-flex' : 'none';
+            menuBtn.style.display = isLiveCapable ? 'inline-flex' : 'none';
+            effectsBar.style.display = liveActive ? 'flex' : 'none';
+            holdHint.style.display = liveActive ? 'block' : 'none';
+
+            if (isLiveCapable) {
+                document.getElementById('viewer-live-badge-text').textContent = liveActive ? 'LIVE' : 'LIVE WYŁ.';
+                badgeBtn.classList.toggle('active-opt', liveActive);
+            }
+
+            if (item.liveMotionDataUrl && liveActive) {
+                motionVideo.src = item.liveMotionDataUrl;
+                motionVideo.muted = Boolean(item.liveMuted);
+                motionVideo.load();
+            } else {
+                motionVideo.removeAttribute('src');
+            }
+
+            // Aktualizacja przycisków efektów (LIVE / PĘTLA / ODBICIE)
+            const currentEff = item.liveEffect || 'live';
+            document.querySelectorAll('.effect-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.effect === currentEff);
+            });
+
+            // Aktualizacja menu Live Photo
+            const muteBtn = document.getElementById('btn-toggle-mute');
+            muteBtn.textContent = item.liveMuted ? 'Wyciszony' : 'Włączony';
+            muteBtn.classList.toggle('active-opt', !item.liveMuted);
+
+            const disableBtn = document.getElementById('btn-disable-live');
+            const restoreBtn = document.getElementById('btn-restore-live');
+            disableBtn.style.display = liveActive ? 'inline-flex' : 'none';
+            restoreBtn.style.display = !liveActive && item.liveMotionDataUrl ? 'inline-flex' : 'none';
+
+            const scrubber = document.getElementById('keyframe-scrubber');
+            const offsetSec = item.shutterOffsetSec || 1.5;
+            selectedKeyframeSec = offsetSec;
+            scrubber.value = '50';
+            document.getElementById('keyframe-time-lbl').textContent = `${offsetSec.toFixed(1)} s`;
+        }
+
+        function toggleLiveMenu() {
+            document.getElementById('live-menu-panel').classList.toggle('open');
+        }
+
+        function toggleMotionMute() {
+            const item = getActiveViewerItem();
+            if (!item) return;
+            const nextMuted = !item.liveMuted;
+            updateGalleryItemById(item.id, (curr) => ({ ...curr, liveMuted: nextMuted }));
+            const motionVideo = document.getElementById('viewer-motion-video');
+            motionVideo.muted = nextMuted;
+        }
+
+        function setLiveEnabled(enabled) {
+            const item = getActiveViewerItem();
+            if (!item) return;
+            updateGalleryItemById(item.id, (curr) => ({
+                ...curr,
+                liveEnabled: Boolean(enabled),
+                isLivePhoto: Boolean(enabled) || Boolean(curr.liveMotionDataUrl),
+                coverDataUrl: !enabled && curr.originalCoverDataUrl ? curr.originalCoverDataUrl : curr.coverDataUrl
+            }));
+        }
+
+        function setPlaybackEffect(effectName) {
+            const item = getActiveViewerItem();
+            if (!item) return;
+            updateGalleryItemById(item.id, (curr) => ({ ...curr, liveEffect: effectName }));
+        }
+
+        function previewKeyframe(sliderVal) {
+            const item = getActiveViewerItem();
+            const motionVideo = document.getElementById('viewer-motion-video');
+            const stillImg = document.getElementById('viewer-still-img');
+            const ratio = Math.max(0, Math.min(1, Number(sliderVal) / 100));
+            const dur = (motionVideo.duration && isFinite(motionVideo.duration)) ? motionVideo.duration : (item?.liveDurationSec || 3.0);
+            const targetSec = ratio * dur;
+            selectedKeyframeSec = targetSec;
+            document.getElementById('keyframe-time-lbl').textContent = `${targetSec.toFixed(1)} s`;
+
+            if (!item || !item.liveMotionDataUrl) return;
+
+            const onSeeked = () => {
+                motionVideo.removeEventListener('seeked', onSeeked);
+                try {
+                    const kfCanvas = document.getElementById('keyframe-canvas');
+                    const vw = motionVideo.videoWidth || 640;
+                    const vh = motionVideo.videoHeight || 480;
+                    kfCanvas.width = vw;
+                    kfCanvas.height = vh;
+                    const ctx = kfCanvas.getContext('2d');
+                    ctx.drawImage(motionVideo, 0, 0, vw, vh);
+                    keyframePreviewDataUrl = kfCanvas.toDataURL('image/jpeg', 0.92);
+                    stillImg.src = keyframePreviewDataUrl;
+                } catch {}
+            };
+
+            motionVideo.addEventListener('seeked', onSeeked);
+            try {
+                motionVideo.currentTime = Math.min(dur - 0.05, Math.max(0, targetSec));
+            } catch {}
+        }
+
+        function applySelectedKeyframeAsCover() {
+            const item = getActiveViewerItem();
+            if (!item) return;
+            const newCover = keyframePreviewDataUrl || document.getElementById('viewer-still-img').src;
+            if (!newCover) return;
+            updateGalleryItemById(item.id, (curr) => ({
+                ...curr,
+                coverDataUrl: newCover,
+                dataUrl: newCover
+            }));
+            keyframePreviewDataUrl = null;
+        }
+
+        // Odtwarzanie Live Photo podczas przytrzymania (z dźwiękiem i efektami LIVE / PĘTLA / ODBICIE)
+        function startLivePlaybackOnHold() {
+            const item = getActiveViewerItem();
+            if (!item || item.type !== 'image' || item.liveEnabled === false || !item.liveMotionDataUrl) return;
+
+            const stage = document.getElementById('viewer-stage');
+            const motionVideo = document.getElementById('viewer-motion-video');
+            const statusPill = document.getElementById('live-status-pill');
+            const statusText = document.getElementById('live-status-text');
+
+            const eff = item.liveEffect || 'live';
+            isHoldingLive = true;
+            stage.classList.add('playing-live');
+            statusPill.classList.add('visible');
+
+            const effectLabels = {
+                live: 'LIVE',
+                loop: 'PĘTLA',
+                bounce: 'ODBICIE'
+            };
+            statusText.textContent = effectLabels[eff] || 'LIVE';
+
+            motionVideo.muted = Boolean(item.liveMuted);
+            motionVideo.loop = eff === 'loop';
+
+            if (eff === 'bounce') {
+                motionVideo.pause();
+                bounceDirection = 1;
+                lastBounceFrameTs = performance.now();
+                const stepBounce = (now) => {
+                    if (!isHoldingLive) return;
+                    const dt = Math.min(0.05, (now - lastBounceFrameTs) / 1000);
+                    lastBounceFrameTs = now;
+                    const dur = (motionVideo.duration && isFinite(motionVideo.duration)) ? motionVideo.duration : 3.0;
+                    let nextT = (motionVideo.currentTime || 0) + bounceDirection * dt;
+                    if (nextT >= dur) {
+                        nextT = dur;
+                        bounceDirection = -1;
+                    } else if (nextT <= 0) {
+                        nextT = 0;
+                        bounceDirection = 1;
+                    }
+                    try { motionVideo.currentTime = nextT; } catch {}
+                    bounceRafId = requestAnimationFrame(stepBounce);
+                };
+                bounceRafId = requestAnimationFrame(stepBounce);
+            } else {
+                try {
+                    motionVideo.currentTime = 0;
+                    motionVideo.play().catch(() => {});
+                } catch {}
+            }
+        }
+
+        function stopLivePlayback() {
+            isHoldingLive = false;
+            if (bounceRafId) {
+                cancelAnimationFrame(bounceRafId);
+                bounceRafId = null;
+            }
+            const stage = document.getElementById('viewer-stage');
+            const motionVideo = document.getElementById('viewer-motion-video');
+            const statusPill = document.getElementById('live-status-pill');
+
+            stage.classList.remove('playing-live');
+            statusPill.classList.remove('visible');
+            try {
+                motionVideo.pause();
+                motionVideo.currentTime = 0;
+            } catch {}
+        }
+
+        function bindViewerHoldEvents() {
+            const stage = document.getElementById('viewer-stage');
+            if (!stage) return;
+
+            stage.addEventListener('pointerdown', (e) => {
+                if (e.target.closest('button, input')) return;
+                startLivePlaybackOnHold();
+            });
+
+            const releaseHold = () => {
+                if (isHoldingLive) {
+                    stopLivePlayback();
+                }
+            };
+
+            stage.addEventListener('pointerup', releaseHold);
+            stage.addEventListener('pointercancel', releaseHold);
+            stage.addEventListener('pointerleave', releaseHold);
+            window.addEventListener('pointerup', releaseHold);
+        }
+
         window.addEventListener('beforeunload', stopStream);
         setInterval(updateAdaptiveIconContrast, 400);
 
         initCameraIcons();
+        renderLiveButtonState();
         renderZoomButtons();
         syncZenOSSettings();
+        bindViewerHoldEvents();
         refreshLastThumbnail();
+        renderGalleryGrid();
         startCamera();
     </script>
 </body>
