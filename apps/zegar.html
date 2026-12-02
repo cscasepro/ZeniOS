@@ -6,89 +6,131 @@
     <title>Zegar — ZenOS</title>
     <style>
         :root {
-            --bg: #000000;
-            --surface: rgba(28, 28, 30, 0.82);
-            --surface-2: rgba(44, 44, 46, 0.88);
-            --glass: rgba(28, 28, 30, 0.68);
-            --border: rgba(255, 255, 255, 0.14);
+            --bg: transparent;
+            --surface: rgba(28, 28, 32, 0.52);
+            --surface-2: rgba(52, 52, 58, 0.62);
+            --glass: rgba(38, 38, 44, 0.58);
+            --sheet-bg: rgba(18, 18, 22, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.18);
+            --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+            --glass-blur: blur(26px) saturate(185%);
             --text: #ffffff;
-            --muted: #8e8e93;
+            --muted: rgba(235, 235, 245, 0.68);
             --accent: #ff9f0a;
             --green: #30d158;
             --red: #ff453a;
             --sep: rgba(255, 255, 255, 0.12);
+            --switch-off: rgba(120, 120, 128, 0.36);
         }
+
         body.light {
-            --bg: #f2f2f7;
-            --surface: rgba(255, 255, 255, 0.86);
-            --surface-2: rgba(229, 229, 234, 0.92);
-            --glass: rgba(255, 255, 255, 0.76);
-            --border: rgba(0, 0, 0, 0.1);
+            --bg: transparent;
+            --surface: rgba(255, 255, 255, 0.56);
+            --surface-2: rgba(242, 242, 247, 0.72);
+            --glass: rgba(255, 255, 255, 0.65);
+            --sheet-bg: rgba(242, 242, 247, 0.76);
+            --glass-border: rgba(255, 255, 255, 0.55);
+            --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            --glass-blur: blur(26px) saturate(185%);
             --text: #000000;
-            --muted: #6e6e73;
+            --muted: rgba(60, 60, 67, 0.72);
             --accent: #ff9500;
             --green: #34c759;
             --red: #ff3b30;
-            --sep: rgba(0, 0, 0, 0.1);
+            --sep: rgba(60, 60, 67, 0.14);
+            --switch-off: rgba(120, 120, 128, 0.22);
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+        body.reduce-motion,
+        body.reduce-motion * {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
+
         body {
             width: 100%;
-            height: 100%;
+            min-height: 100vh;
             background: var(--bg);
             color: var(--text);
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
             overflow-y: auto;
-            padding: 44px 16px 96px;
+            padding: 44px 16px 104px;
             transition: background 0.25s ease, color 0.25s ease;
         }
+
         .topbar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            height: 36px;
-            margin-bottom: 4px;
+            height: 38px;
+            margin-bottom: 6px;
         }
+
         .btn-txt {
-            background: var(--surface-2);
-            border: 1px solid var(--border);
+            background: var(--glass);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-highlight), 0 4px 14px rgba(0, 0, 0, 0.22);
             color: var(--accent);
             font-size: 14px;
             font-weight: 600;
-            padding: 6px 13px;
+            padding: 7px 14px;
             border-radius: 999px;
             cursor: pointer;
+            transition: transform 0.12s ease;
         }
+        .btn-txt:active { transform: scale(0.94); }
+
         .btn-icon-accent {
-            background: none;
-            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--glass);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-highlight), 0 4px 14px rgba(0, 0, 0, 0.22);
             color: var(--accent);
-            font-size: 26px;
+            font-size: 24px;
             line-height: 1;
             font-weight: 400;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
-            padding: 4px 8px;
+            transition: transform 0.12s ease;
         }
+        .btn-icon-accent:active { transform: scale(0.92); }
+
         h1.large-title {
             font-size: 34px;
             font-weight: 700;
             letter-spacing: -0.5px;
             margin-bottom: 12px;
         }
+
         .sec-label {
             font-size: 13px;
             font-weight: 600;
             color: var(--muted);
             text-transform: uppercase;
             letter-spacing: 0.4px;
-            margin: 16px 4px 8px;
+            margin: 16px 6px 8px;
         }
+
         .card-group {
             background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 20px;
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-highlight), 0 10px 28px rgba(0, 0, 0, 0.22);
+            border-radius: 22px;
             overflow: hidden;
         }
+
         .page { display: none; }
         .page.active { display: block; animation: fadeIn 0.2s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
@@ -99,9 +141,12 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            background: var(--surface-2);
+            background: var(--glass);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
             border: 1px solid var(--accent);
-            border-radius: 18px;
+            box-shadow: var(--glass-highlight), 0 10px 26px rgba(0, 0, 0, 0.28);
+            border-radius: 20px;
             padding: 12px 14px;
             margin-bottom: 12px;
         }
@@ -155,22 +200,26 @@
             padding: 14px 16px;
             border-bottom: 1px solid var(--sep);
             cursor: pointer;
+            transition: background 0.12s ease;
         }
+        .alarm-row:active { background: var(--surface-2); }
         .alarm-row:last-child { border-bottom: none; }
         .alarm-row.off .alarm-big { color: var(--muted); }
         .alarm-big { font-size: 42px; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1.05; }
         .alarm-meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
         .ios-switch {
             position: relative;
-            width: 50px;
-            height: 30px;
+            width: 51px;
+            height: 31px;
             flex-shrink: 0;
         }
         .ios-switch input { opacity: 0; width: 0; height: 0; }
         .ios-slider {
             position: absolute;
             inset: 0;
-            background: rgba(120, 120, 128, 0.36);
+            background: var(--switch-off);
+            border: 1px solid var(--glass-border);
             border-radius: 999px;
             transition: 0.22s;
             cursor: pointer;
@@ -178,8 +227,8 @@
         .ios-slider:before {
             content: "";
             position: absolute;
-            width: 26px;
-            height: 26px;
+            width: 25px;
+            height: 25px;
             left: 2px;
             top: 2px;
             background: #fff;
@@ -196,18 +245,24 @@
             position: fixed;
             inset: 0;
             z-index: 60;
-            background: var(--bg);
+            background: var(--sheet-bg);
+            backdrop-filter: blur(34px) saturate(190%);
+            -webkit-backdrop-filter: blur(34px) saturate(190%);
             padding: 44px 16px 90px;
             overflow-y: auto;
         }
         .sheet.open { display: block; animation: fadeIn 0.2s ease; }
+
         .wheel-wrap {
             position: relative;
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
             gap: 6px;
             background: var(--surface);
-            border: 1px solid var(--border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-highlight), 0 10px 28px rgba(0, 0, 0, 0.22);
             border-radius: 22px;
             padding: 12px 8px;
             margin: 12px 0 18px;
@@ -235,8 +290,10 @@
             color: var(--text);
             font-weight: 700;
             background: var(--surface-2);
+            border: 1px solid var(--glass-border);
             border-radius: 12px;
         }
+
         .opt-cell {
             display: flex;
             justify-content: space-between;
@@ -274,16 +331,19 @@
             width: 74px;
             height: 74px;
             border-radius: 50%;
-            border: none;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            box-shadow: var(--glass-highlight), 0 6px 18px rgba(0, 0, 0, 0.22);
             font-size: 15px;
             font-weight: 600;
             cursor: pointer;
             transition: transform 0.12s ease;
         }
         .c-btn:active { transform: scale(0.93); }
-        .c-neutral { background: var(--surface-2); color: var(--text); }
-        .c-start { background: rgba(48, 209, 88, 0.22); color: var(--green); }
-        .c-stop { background: rgba(255, 69, 58, 0.24); color: var(--red); }
+        .c-neutral { background: var(--surface); color: var(--text); }
+        .c-start { background: rgba(48, 209, 88, 0.26); color: var(--green); border-color: rgba(48, 209, 88, 0.35); }
+        .c-stop { background: rgba(255, 69, 58, 0.26); color: var(--red); border-color: rgba(255, 69, 58, 0.35); }
         .lap-row {
             display: flex;
             justify-content: space-between;
@@ -300,7 +360,10 @@
             grid-template-columns: 1fr 1fr 1fr;
             gap: 8px;
             background: var(--surface);
-            border: 1px solid var(--border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-highlight), 0 10px 28px rgba(0, 0, 0, 0.22);
             border-radius: 22px;
             padding: 14px 10px;
             margin-bottom: 16px;
@@ -310,7 +373,7 @@
             width: 100%;
             background: var(--surface-2);
             color: var(--text);
-            border: 1px solid var(--border);
+            border: 1px solid var(--glass-border);
             border-radius: 12px;
             padding: 10px 6px;
             font-size: 20px;
@@ -319,7 +382,10 @@
         }
         .active-timer-box {
             background: var(--surface);
-            border: 1px solid var(--border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-highlight), 0 10px 28px rgba(0, 0, 0, 0.22);
             border-radius: 22px;
             padding: 16px;
             margin-bottom: 12px;
@@ -331,23 +397,23 @@
         .at-sub { font-size: 12px; color: var(--muted); }
         .at-btns { display: flex; gap: 8px; }
 
-        /* Floating iOS 26 style bottom bar */
+        /* Floating iOS 26 Liquid Glass bottom bar */
         .tabbar {
             position: fixed;
-            bottom: 24px;
+            bottom: 22px;
             left: 14px;
             right: 14px;
             height: 62px;
             border-radius: 31px;
             background: var(--glass);
-            backdrop-filter: blur(22px) saturate(180%);
-            -webkit-backdrop-filter: blur(22px) saturate(180%);
-            border: 1px solid var(--border);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-highlight), 0 12px 32px rgba(0, 0, 0, 0.32);
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             align-items: center;
             z-index: 40;
-            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
         }
         .tab-btn {
             background: none;
@@ -509,6 +575,7 @@
 
     <script>
         const STORAGE_KEY = 'zenos_clock_v1';
+        const SETTINGS_KEY = 'zenos_settings_ios26_v1';
         const CITY_CATALOG = [
             { name: 'Warszawa', tz: 'Europe/Warsaw' },
             { name: 'Szczecin', tz: 'Europe/Warsaw' },
@@ -565,14 +632,35 @@
         }
 
         function syncSystemTheme() {
+            let isLight = state.theme === 'light';
+            let reduceMotion = false;
+
+            try {
+                const sysRaw = localStorage.getItem(SETTINGS_KEY);
+                if (sysRaw) {
+                    const sys = JSON.parse(sysRaw);
+                    if (sys.theme) isLight = sys.theme === 'light';
+                    reduceMotion = Boolean(sys.reduceMotion);
+                }
+            } catch {}
+
             try {
                 const bodyCls = parent.document?.body?.className || '';
-                const isLight = bodyCls.includes('theme-light') || state.theme === 'light';
-                document.body.classList.toggle('light', isLight);
-            } catch {
-                document.body.classList.toggle('light', state.theme === 'light');
-            }
+                if (bodyCls.includes('theme-light')) isLight = true;
+                else if (bodyCls.includes('theme-dark')) isLight = false;
+                if (bodyCls.includes('reduce-motion')) reduceMotion = true;
+            } catch {}
+
+            document.body.classList.toggle('light', isLight);
+            document.body.classList.toggle('reduce-motion', reduceMotion);
+            document.body.classList.add('liquid-glass');
         }
+
+        window.addEventListener('message', (ev) => {
+            if (ev.data && ev.data.type === 'SETTINGS_SYNC') {
+                syncSystemTheme();
+            }
+        });
 
         function playTone(kind = 'Radial') {
             try {
@@ -609,10 +697,10 @@
             const right = document.getElementById('top-right-btn');
             if (state.tab === 'world') {
                 left.textContent = editingCities ? 'Gotowe' : 'Edytuj';
-                right.style.display = 'inline-block';
+                right.style.display = 'inline-flex';
             } else if (state.tab === 'alarm') {
                 left.textContent = '‹ Pulpit';
-                right.style.display = 'inline-block';
+                right.style.display = 'inline-flex';
             } else {
                 left.textContent = '‹ Pulpit';
                 right.style.display = 'none';
@@ -1000,7 +1088,6 @@
             const now = new Date();
             if (state.tab === 'world') renderWorld();
 
-            // Check alarms
             const stamp = `${now.toDateString()}-${now.getHours()}:${now.getMinutes()}`;
             for (const a of state.alarms) {
                 if (a.enabled && a.hour === now.getHours() && a.minute === now.getMinutes() && a.lastTriggered !== stamp) {
@@ -1012,7 +1099,6 @@
                 }
             }
 
-            // Check running timers
             let timersChanged = false;
             for (const t of state.timers) {
                 if (t.running && Date.now() >= t.endAt) {
