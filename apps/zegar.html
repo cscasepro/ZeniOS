@@ -428,8 +428,23 @@
             cursor: pointer;
             padding: 6px 0;
         }
-        .tab-btn span.ico { font-size: 19px; line-height: 1; }
+        .tab-btn span.ico {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 22px;
+        }
+        .tab-btn span.ico img {
+            width: 22px;
+            height: 22px;
+            object-fit: contain;
+            opacity: 0.65;
+            transition: opacity 0.2s ease, transform 0.15s ease;
+        }
         .tab-btn.active { color: var(--accent); }
+        .tab-btn.active span.ico img {
+            opacity: 1;
+        }
     </style>
 </head>
 <body>
@@ -567,10 +582,22 @@
     </div>
 
     <nav class="tabbar">
-        <button id="nav-world" class="tab-btn active" onclick="setTab('world')"><span class="ico">🌐</span><span>Świat</span></button>
-        <button id="nav-alarm" class="tab-btn" onclick="setTab('alarm')"><span class="ico">⏰</span><span>Alarm</span></button>
-        <button id="nav-stopwatch" class="tab-btn" onclick="setTab('stopwatch')"><span class="ico">⏱️</span><span>Stoper</span></button>
-        <button id="nav-timer" class="tab-btn" onclick="setTab('timer')"><span class="ico">⏳</span><span>Minutnik</span></button>
+        <button id="nav-world" class="tab-btn active" onclick="setTab('world')">
+            <span class="ico"><img src="Icons/globe_icon.png" alt="Świat"></span>
+            <span>Świat</span>
+        </button>
+        <button id="nav-alarm" class="tab-btn" onclick="setTab('alarm')">
+            <span class="ico"><img src="Icons/clock_icons.png" alt="Alarm"></span>
+            <span>Alarm</span>
+        </button>
+        <button id="nav-stopwatch" class="tab-btn" onclick="setTab('stopwatch')">
+            <span class="ico"><img src="Icons/Timer_icon.png" alt="Stoper"></span>
+            <span>Stoper</span>
+        </button>
+        <button id="nav-timer" class="tab-btn" onclick="setTab('timer')">
+            <span class="ico"><img src="Icons/hourglass_icon.png" alt="Minutnik"></span>
+            <span>Minutnik</span>
+        </button>
     </nav>
 
     <script>
